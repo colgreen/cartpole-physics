@@ -27,23 +27,13 @@ public class CartDoublePoleEquations
     /// </summary>
     readonly double m_c = 1.0;
     /// <summary>
-    /// Length of pole 1 (in metres). This is the full length of the pole, and not the half length as used widely 
-    /// elsewhere in the literature.
+    /// Distance from the pivot to pole 1's centre of mass (in metres).
     /// </summary>
-    readonly double l = 1.0;
+    readonly double r = 0.5;
     /// <summary>
-    /// Half length of pole 1.
+    /// Distance from the pivot to pole 2's centre of mass (in metres).
     /// </summary>
-    readonly double l_hat;
-    /// <summary>
-    /// Length of pole 2 (in metres). This is the full length of the pole, and not the half length as used widely 
-    /// elsewhere in the literature.
-    /// </summary>
-    readonly double l2 = 0.1;
-    /// <summary>
-    /// Half length of pole 2.
-    /// </summary>
-    readonly double l2_hat;
+    readonly double r2 = 0.05;
     /// <summary>
     /// Linear pivot damping coefficient (in N m s/rad).
     /// </summary>
@@ -60,11 +50,9 @@ public class CartDoublePoleEquations
     /// <summary>
     /// Construct with the default cart-pole model parameters.
     /// </summary>
-    public CartDoublePoleEquations()   
+    public CartDoublePoleEquations()
     {
         m_sigma = m + m2 + m_c;
-        l_hat = l / 2.0;
-        l2_hat = l2 / 2.0;
     }
 
     /// <summary>
@@ -75,8 +63,8 @@ public class CartDoublePoleEquations
         double m,
         double m2,
         double m_c,
-        double l,
-        double l2,
+        double r,
+        double r2,
         double b_p,
         double b_c)
     {
@@ -84,13 +72,11 @@ public class CartDoublePoleEquations
         this.m = m;
         this.m2 = m2;
         this.m_c = m_c;
-        this.l = l;
-        this.l2 = l2;
+        this.r = r;
+        this.r2 = r2;
         this.b_p = b_p;
         this.b_c = b_c;
         this.m_sigma = this.m + this.m2 + this.m_c;
-        l_hat = l / 2f;
-        l2_hat = l2 / 2f;
     }
 
     /// <summary>
@@ -136,15 +122,15 @@ public class CartDoublePoleEquations
         double thetav2_sqr = thetav2 * thetav2;
 
         // Calc cart horizontal acceleration.
-        xa = (f + (m*l_hat*thetav_sqr*sin_theta) + (m2*l2_hat*thetav2_sqr*sin_theta2) - b_c*xv
+        xa = (f + (m*r*thetav_sqr*sin_theta) + (m2*r2*thetav2_sqr*sin_theta2) - b_c*xv
             - (3.0/4.0)*g*((m*sin_theta*cos_theta) + (m2*sin_theta2*cos_theta2))
-            + (3.0/4.0)*(((b_p*thetav*cos_theta)/l_hat) + ((b_p*thetav2*cos_theta2)/l2_hat)))
+            + (3.0/4.0)*(((b_p*thetav*cos_theta)/r) + ((b_p*thetav2*cos_theta2)/r2)))
             / (m_sigma - (3.0/4.0)*((m*cos_theta_sqr) + (m2*cos_theta2_sqr)));
 
         // Calc pole 1 angular acceleration.
-        thetaa1 = (3.0/(4.0*l_hat)) * (g*sin_theta - xa*cos_theta - ((b_p * thetav)/(m*l_hat)));
+        thetaa1 = (3.0/(4.0*r)) * (g*sin_theta - xa*cos_theta - ((b_p * thetav)/(m*r)));
 
         // Calc pole 2 angular acceleration.
-        thetaa2 = (3.0/(4.0*l2_hat)) * (g*sin_theta2 - xa*cos_theta2 - ((b_p * thetav2)/(m2*l2_hat)));
+        thetaa2 = (3.0/(4.0*r2)) * (g*sin_theta2 - xa*cos_theta2 - ((b_p * thetav2)/(m2*r2)));
     }
 }

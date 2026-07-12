@@ -23,14 +23,9 @@ public class CartSinglePoleEquations
     /// </summary>
     readonly float m_c = 1f;
     /// <summary>
-    /// Length of the pole (in metres). This is the full length of the pole, and not the half length as used widely 
-    /// elsewhere in the literature.
+    /// Distance from the pivot to the pole's centre of mass (in metres).
     /// </summary>
-    readonly float l = 1;
-    /// <summary>
-    /// Half of the pole's length.
-    /// </summary>
-    readonly float l_hat;
+    readonly float r = 0.5f;
     /// <summary>
     /// Linear pivot damping coefficient (in N m s/rad).
     /// </summary>
@@ -47,10 +42,9 @@ public class CartSinglePoleEquations
     /// <summary>
     /// Construct with the default cart-pole model parameters.
     /// </summary>
-    public CartSinglePoleEquations()   
+    public CartSinglePoleEquations()
     {
         m_t = m + m_c;
-        l_hat = l / 2f;
     }
 
     /// <summary>
@@ -60,18 +54,17 @@ public class CartSinglePoleEquations
         float g,
         float m,
         float m_c,
-        float l,
+        float r,
         float b_p,
         float b_c)
     {
         this.g = g;
         this.m = m;
         this.m_c = m_c;
-        this.l = l;
+        this.r = r;
         this.b_p = b_p;
         this.b_c = b_c;
         this.m_t = this.m + this.m_c;
-        l_hat = l / 2f;
     }
 
     /// <summary>
@@ -105,9 +98,9 @@ public class CartSinglePoleEquations
         float thetav_sqr = thetav * thetav;
 
         // Calc cart horizontal acceleration.
-        xa = (f + m*l_hat * thetav_sqr * sin_theta - b_c*xv - (3f/4f)*m*g*sin_theta*cos_theta + (3f*b_p*thetav*cos_theta)/(4f*l_hat)) / (m_t - (3f/4f)*m*cos_theta_sqr);
+        xa = (f + m*r * thetav_sqr * sin_theta - b_c*xv - (3f/4f)*m*g*sin_theta*cos_theta + (3f*b_p*thetav*cos_theta)/(4f*r)) / (m_t - (3f/4f)*m*cos_theta_sqr);
 
         // Calc pole angular acceleration.
-        thetaa = (3f/(4f*l_hat)) * (g*sin_theta - xa*cos_theta - (b_p * thetav)/(m*l_hat));
+        thetaa = (3f/(4f*r)) * (g*sin_theta - xa*cos_theta - (b_p * thetav)/(m*r));
     }
 }

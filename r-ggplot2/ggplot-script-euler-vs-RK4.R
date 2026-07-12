@@ -1,5 +1,6 @@
 library("ggplot2")
-setwd("D:/home/projects/code/cartpole-physics/r-ggplot2")
+script_arg <- grep("^--file=", commandArgs(trailingOnly=FALSE), value=TRUE)[1]
+setwd(dirname(normalizePath(sub("^--file=", "", script_arg))))
 
 dat1 <- read.table("theta-RK1-tau0_001.csv", sep=",", head=TRUE)
 dat2 <- read.table("theta-RK4-tau0_001.csv", sep=",", head=TRUE)
