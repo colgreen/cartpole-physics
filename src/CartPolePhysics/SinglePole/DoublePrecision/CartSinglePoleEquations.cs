@@ -32,24 +32,24 @@ public class CartSinglePoleEquations
     /// </summary>
     readonly double l_hat;
     /// <summary>
-    /// Coefficient of friction between the pole and the cart, i.e. friction at the pole's pivot joint.
+    /// Linear pivot damping coefficient (in N m s/rad).
     /// </summary>
-    readonly double mu_p = 0.001;
+    readonly double b_p = 0.001;
     /// <summary>
-    /// Coefficient of friction between the cart and the track.
+    /// Linear cart-track damping coefficient (in N s/m).
     /// </summary>
-    readonly double mu_c = 0.1;
+    readonly double b_c = 0.1;
     /// <summary>
     /// Combined mass of the cart and the pole.
     /// </summary>
-    readonly double M;
+    readonly double m_t;
 
     /// <summary>
     /// Construct with the default cart-pole model parameters.
     /// </summary>
     public CartSinglePoleEquations()   
     {
-        M = m + m_c;
+        m_t = m + m_c;
         l_hat = l / 2.0;
     }
 
@@ -61,16 +61,16 @@ public class CartSinglePoleEquations
         double m,
         double m_c,
         double l,
-        double mu_p,
-        double mu_c)
+        double b_p,
+        double b_c)
     {
         this.g = g;
         this.m = m;
         this.m_c = m_c;
         this.l = l;
-        this.mu_p = mu_p;
-        this.mu_c = mu_c;
-        this.M = this.m + this.m_c;
+        this.b_p = b_p;
+        this.b_c = b_c;
+        this.m_t = this.m + this.m_c;
         l_hat = l / 2.0;
     }
 
@@ -105,9 +105,9 @@ public class CartSinglePoleEquations
         double thetav_sqr = thetav * thetav;
 
         // Calc cart horizontal acceleration.
-        xa = (m*g*sin_theta*cos_theta - (7.0/3.0)*(f + m*l_hat * thetav_sqr * sin_theta - mu_c*xv) - ((mu_p*thetav*cos_theta)/l_hat)) / (m*cos_theta_sqr - (7.0/3.0)*M);
+        xa = (f + m*l_hat * thetav_sqr * sin_theta - b_c*xv - (3.0/4.0)*m*g*sin_theta*cos_theta + (3.0*b_p*thetav*cos_theta)/(4.0*l_hat)) / (m_t - (3.0/4.0)*m*cos_theta_sqr);
 
         // Calc pole angular acceleration.
-        thetaa = (3.0/(7.0*l_hat)) * (g*sin_theta - xa*cos_theta - (mu_p * thetav)/(m*l_hat));
+        thetaa = (3.0/(4.0*l_hat)) * (g*sin_theta - xa*cos_theta - (b_p * thetav)/(m*l_hat));
     }
 }

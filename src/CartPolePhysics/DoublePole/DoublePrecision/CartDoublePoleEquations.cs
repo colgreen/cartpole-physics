@@ -45,24 +45,24 @@ public class CartDoublePoleEquations
     /// </summary>
     readonly double l2_hat;
     /// <summary>
-    /// Coefficient of friction between the pole and the cart, i.e. friction at the pole's pivot joint.
+    /// Linear pivot damping coefficient (in N m s/rad).
     /// </summary>
-    readonly double mu_p = 0.001;
+    readonly double b_p = 0.001;
     /// <summary>
-    /// Coefficient of friction between the cart and the track.
+    /// Linear cart-track damping coefficient (in N s/m).
     /// </summary>
-    readonly double mu_c = 0.1;
+    readonly double b_c = 0.1;
     /// <summary>
     /// Combined mass of the cart and the two poles.
     /// </summary>
-    readonly double M;
+    readonly double m_sigma;
 
     /// <summary>
     /// Construct with the default cart-pole model parameters.
     /// </summary>
     public CartDoublePoleEquations()   
     {
-        M = m + m2 + m_c;
+        m_sigma = m + m2 + m_c;
         l_hat = l / 2.0;
         l2_hat = l2 / 2.0;
     }
@@ -77,8 +77,8 @@ public class CartDoublePoleEquations
         double m_c,
         double l,
         double l2,
-        double mu_p,
-        double mu_c)
+        double b_p,
+        double b_c)
     {
         this.g = g;
         this.m = m;
@@ -86,9 +86,9 @@ public class CartDoublePoleEquations
         this.m_c = m_c;
         this.l = l;
         this.l2 = l2;
-        this.mu_p = mu_p;
-        this.mu_c = mu_c;
-        this.M = this.m + this.m2 + this.m_c;
+        this.b_p = b_p;
+        this.b_c = b_c;
+        this.m_sigma = this.m + this.m2 + this.m_c;
         l_hat = l / 2f;
         l2_hat = l2 / 2f;
     }
@@ -136,15 +136,15 @@ public class CartDoublePoleEquations
         double thetav2_sqr = thetav2 * thetav2;
 
         // Calc cart horizontal acceleration.
-        xa = (g * ((m*sin_theta*cos_theta) + (m2*sin_theta2*cos_theta2))
-            - (7.0/3.0) * (f +(m*l_hat*thetav_sqr*sin_theta) + (m2*l2_hat*thetav2_sqr*sin_theta2) - mu_c*xv)
-            - (((mu_p*thetav*cos_theta)/l_hat) + ((mu_p*thetav2*cos_theta2)/l2_hat)))
-            / ((m*cos_theta_sqr) + (m2*cos_theta2_sqr) - (7.0/3.0)*M);
+        xa = (f + (m*l_hat*thetav_sqr*sin_theta) + (m2*l2_hat*thetav2_sqr*sin_theta2) - b_c*xv
+            - (3.0/4.0)*g*((m*sin_theta*cos_theta) + (m2*sin_theta2*cos_theta2))
+            + (3.0/4.0)*(((b_p*thetav*cos_theta)/l_hat) + ((b_p*thetav2*cos_theta2)/l2_hat)))
+            / (m_sigma - (3.0/4.0)*((m*cos_theta_sqr) + (m2*cos_theta2_sqr)));
 
         // Calc pole 1 angular acceleration.
-        thetaa1 = (3.0/(7.0*l_hat)) * (g*sin_theta - xa*cos_theta - ((mu_p * thetav)/(m*l_hat)));
+        thetaa1 = (3.0/(4.0*l_hat)) * (g*sin_theta - xa*cos_theta - ((b_p * thetav)/(m*l_hat)));
 
         // Calc pole 2 angular acceleration.
-        thetaa2 = (3.0/(7.0*l2_hat)) * (g*sin_theta2 - xa*cos_theta2 - ((mu_p * thetav2)/(m2*l2_hat)));
+        thetaa2 = (3.0/(4.0*l2_hat)) * (g*sin_theta2 - xa*cos_theta2 - ((b_p * thetav2)/(m2*l2_hat)));
     }
 }

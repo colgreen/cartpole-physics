@@ -18,7 +18,7 @@ namespace CartPoleConsole.SinglePole.SinglePrecision
             CartSinglePolePhysics cartPolePhysics)
         {
             _tau = cartPolePhysics.Tau;
-            _timesteps = (int)(durationSecs / _tau);
+            _timesteps = (int)System.MathF.Round(durationSecs / _tau) + 1;
             _cartPolePhysics = cartPolePhysics;
 
             _t_series = new float[_timesteps];
@@ -48,19 +48,23 @@ namespace CartPoleConsole.SinglePole.SinglePrecision
         public void Run()
         {
             float t = 0f;
+            RecordState(0, t);
 
-            // Run the simulation for the required number of timesteps, and record state at each timestep.
-            for(int timestep=0; timestep < _timesteps; timestep++, t += _tau)
+            // Advance the simulation and record the resulting state at each timestep.
+            for(int timestep=1; timestep < _timesteps; timestep++)
             {
-                // Record state.
-                _t_series[timestep] = t;
-                _x_series[timestep] = _cartPolePhysics.State[0];
-                _xv_series[timestep] = _cartPolePhysics.State[1];
-                _theta_series[timestep] = _cartPolePhysics.State[2];
-
-                // Update model state.
                 _cartPolePhysics.Update(0f);
+                t += _tau;
+                RecordState(timestep, t);
             }
+        }
+
+        private void RecordState(int timestep, float t)
+        {
+            _t_series[timestep] = t;
+            _x_series[timestep] = _cartPolePhysics.State[0];
+            _xv_series[timestep] = _cartPolePhysics.State[1];
+            _theta_series[timestep] = _cartPolePhysics.State[2];
         }
     }
 }

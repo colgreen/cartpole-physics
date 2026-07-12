@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.IO;
 
 namespace CartPoleConsole
@@ -9,34 +10,42 @@ namespace CartPoleConsole
         {
             Console.WriteLine("Cart and Pole Model Simulator");
 
-            // Initialise the simulation.
-            var sim = InitSim_DoublePole();
+            string outputDir = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
+            Directory.CreateDirectory(outputDir);
 
-            // Run the simulation.
-            sim.Run();
-
-            // Save the recorded model state at each timestep.
-            Save(
-                "theta-RK4-tau16th.csv",
-                sim.TimeSeries,
-                sim.XSeries,
-                sim.Theta1Series,
-                sim.Theta2Series);
+            GenerateSinglePoleData(outputDir, "RK1", 0.001, useRk4: false);
+            GenerateSinglePoleData(outputDir, "RK1", 0.005, useRk4: false);
+            GenerateSinglePoleData(outputDir, "RK1", 0.01, useRk4: false);
+            GenerateSinglePoleData(outputDir, "RK4", 0.001, useRk4: true);
+            GenerateSinglePoleData(outputDir, "RK4", 0.005, useRk4: true);
+            GenerateSinglePoleData(outputDir, "RK4", 0.01, useRk4: true);
         }
 
         #region Private Methods [Single-Pole Double-Precision Floating-point Maths]
 
-        private static SinglePole.DoublePrecision.CartSinglePoleSimulator InitSim_SinglePole()
+        private static void GenerateSinglePoleData(
+            string outputDir,
+            string methodName,
+            double tau,
+            bool useRk4)
         {
-            // Initialise the simulation.
             double[] state = new double[4];
             state[2] = Math.PI / 2.0; // theta = 90 degrees.
 
+            CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysics physics = useRk4
+                ? new CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysicsRK4(tau, state)
+                : new CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysics(tau, state);
+
             var sim = new SinglePole.DoublePrecision.CartSinglePoleSimulator(
                 15.0,
-                new CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysicsRK4(0.01, state));
+                physics);
 
-            return sim;
+            sim.Run();
+
+            string tauText = tau.ToString("0.###", CultureInfo.InvariantCulture).Replace('.', '_');
+            string filename = Path.Combine(outputDir, $"theta-{methodName}-tau{tauText}.csv");
+            Save(filename, sim.TimeSeries, sim.ThetaSeries);
+            Console.WriteLine($"Saved {filename}");
         }
 
         private static void Save(
@@ -51,7 +60,7 @@ namespace CartPoleConsole
 
             for(int i=0; i < t_series.Length; i++)
             {
-                sw.WriteLine($"{t_series[i]:N3},{theta_series[i]}");
+                sw.WriteLine(FormattableString.Invariant($"{t_series[i]:F3},{theta_series[i]:R}"));
             }
         }
 
@@ -84,7 +93,7 @@ namespace CartPoleConsole
 
             for(int i = 0; i < t_series.Length; i++)
             {
-                sw.WriteLine($"{t_series[i]:N3},{theta_series[i]}");
+                sw.WriteLine(FormattableString.Invariant($"{t_series[i]:F3},{theta_series[i]:R}"));
             }
         }
 
@@ -120,7 +129,7 @@ namespace CartPoleConsole
 
             for(int i = 0; i < t_series.Length; i++)
             {
-                sw.WriteLine($"{t_series[i]:N3},{x_series[i]},{theta1_series[i]},{theta2_series[i]}");
+                sw.WriteLine(FormattableString.Invariant($"{t_series[i]:F3},{x_series[i]:R},{theta1_series[i]:R},{theta2_series[i]:R}"));
             }
         }
 
