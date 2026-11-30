@@ -8,14 +8,15 @@ internal static class PaperAnalysis
 {
     private const double Duration = 15.0;
     private const double ErrorTolerance = 0.01;
-    private const int ReferenceSteps = 3_000_000;
+    private const int EndpointReferenceSteps = 3_000_000;
+    private const int Table5ReferenceSteps = 15_000;
 
     public static void Run()
     {
-        double referenceTheta = SimulateDouble(IntegrationMethod.RK4, ReferenceSteps);
-        Console.WriteLine($"Reference: RK4, tau={Duration / ReferenceSteps:R}, theta(15)={referenceTheta:R}");
+        double referenceTheta = SimulateDouble(IntegrationMethod.RK4, EndpointReferenceSteps);
+        Console.WriteLine($"Reference: RK4, tau={Duration / EndpointReferenceSteps:R}, theta(15)={referenceTheta:R}");
 
-        Console.WriteLine("Table 5 threshold search (signed error = candidate - reference):");
+        Console.WriteLine("Endpoint-only search (signed pole-angle error at 15 seconds):");
         PrintThreshold(IntegrationMethod.RK4, referenceTheta);
         PrintThreshold(IntegrationMethod.RK2, referenceTheta);
         PrintThreshold(IntegrationMethod.Euler, referenceTheta);
@@ -27,9 +28,63 @@ internal static class PaperAnalysis
         PrintPrecisionComparison(IntegrationMethod.RK4, precisionSteps);
     }
 
+    public static void RunTable5()
+    {
+        var equations = new DoublePrecision.CartSinglePoleEquations(
+            g: 9.8, m: 0.1, m_c: 1.0, r: 0.5, b_p: 0.001, b_c: 0.1);
+        var reference = CreateDoubleSimulation(IntegrationMethod.RK4, Table5ReferenceSteps, equations);
+        double[] referenceAngles = new double[Table5ReferenceSteps + 1];
+        referenceAngles[0] = reference.State[2];
+        for(int i=1; i < referenceAngles.Length; i++)
+        {
+            reference.Update(0.0);
+            referenceAngles[i] = reference.State[2];
+        }
+
+        Console.WriteLine("Table 5 timestep search (maximum absolute pole-angle error at candidate step ends)");
+        Console.WriteLine(FormattableString.Invariant($"Reference: RK4, tau={reference.Tau:R} s, duration={Duration:R} s, tolerance < {ErrorTolerance:R} rad"));
+        foreach(var method in new[] { IntegrationMethod.RK4, IntegrationMethod.RK2, IntegrationMethod.Euler })
+        {
+            double MeasureError(int steps) => MeasurePeakAngleError(method, steps, equations, referenceAngles);
+            int passing = FindPassingStepCount(steps => MeasureError(steps) < ErrorTolerance);
+            int failing = passing - 1;
+
+            Console.WriteLine(method == IntegrationMethod.RK2 ? "RK2 (Heun)" : method.ToString());
+            Console.WriteLine(FormattableString.Invariant(
+                $"  Pass: steps={passing}, tau={Duration / passing:R} s, max_abs_error={MeasureError(passing):R} rad"));
+            Console.WriteLine(FormattableString.Invariant(
+                $"  Adjacent coarser failure: steps={failing}, tau={Duration / failing:R} s, max_abs_error={MeasureError(failing):R} rad"));
+        }
+    }
+
+    private static double MeasurePeakAngleError(
+        IntegrationMethod method, int steps, DoublePrecision.CartSinglePoleEquations equations, double[] referenceAngles)
+    {
+        var candidate = CreateDoubleSimulation(method, steps, equations);
+        int referenceSteps = referenceAngles.Length - 1;
+        double maxError = 0.0;
+
+        for(int step=1; step <= steps; step++)
+        {
+            candidate.Update(0.0);
+
+            // The reference-grid position is step * referenceSteps / steps.
+            long position = (long)step * referenceSteps;
+            int index = (int)(position / steps);
+            long remainder = position % steps;
+            double referenceAngle = referenceAngles[index];
+            if(remainder != 0)
+                referenceAngle += ((double)remainder / steps) * (referenceAngles[index + 1] - referenceAngle);
+
+            maxError = Math.Max(maxError, Math.Abs(candidate.State[2] - referenceAngle));
+        }
+        return maxError;
+    }
+
     private static void PrintThreshold(IntegrationMethod method, double referenceTheta)
     {
-        int acceptedSteps = FindMinimumAcceptedStepCount(method, referenceTheta);
+        int acceptedSteps = FindPassingStepCount(
+            steps => Math.Abs(SimulateDouble(method, steps) - referenceTheta) < ErrorTolerance);
         double theta = SimulateDouble(method, acceptedSteps);
         double error = theta - referenceTheta;
 
@@ -42,21 +97,21 @@ internal static class PaperAnalysis
             $"error={rejectedError:R}");
     }
 
-    private static int FindMinimumAcceptedStepCount(IntegrationMethod method, double referenceTheta)
+    private static int FindPassingStepCount(Func<int, bool> passes)
     {
         int rejectedSteps = 1;
         int acceptedSteps = 2;
 
-        while(!IsAccepted(method, acceptedSteps, referenceTheta))
+        while(!passes(acceptedSteps))
         {
             rejectedSteps = acceptedSteps;
-            acceptedSteps *= 2;
+            acceptedSteps = checked(acceptedSteps * 2);
         }
 
         while(acceptedSteps - rejectedSteps > 1)
         {
             int steps = rejectedSteps + ((acceptedSteps - rejectedSteps) / 2);
-            if(IsAccepted(method, steps, referenceTheta))
+            if(passes(steps))
                 acceptedSteps = steps;
             else
                 rejectedSteps = steps;
@@ -65,49 +120,40 @@ internal static class PaperAnalysis
         return acceptedSteps;
     }
 
-    private static bool IsAccepted(IntegrationMethod method, int steps, double referenceTheta)
-    {
-        double error = SimulateDouble(method, steps) - referenceTheta;
-        return Math.Abs(error) < ErrorTolerance;
-    }
-
     private static double SimulateDouble(IntegrationMethod method, int steps)
     {
-        double[] state = new double[4];
-        state[2] = Math.PI / 2.0;
-        double tau = Duration / steps;
-
-        DoublePrecision.CartSinglePolePhysics physics = method switch
-        {
-            IntegrationMethod.Euler => new DoublePrecision.CartSinglePolePhysics(tau, state),
-            IntegrationMethod.RK2 => new DoublePrecision.CartSinglePolePhysicsRK2(tau, state),
-            IntegrationMethod.RK4 => new DoublePrecision.CartSinglePolePhysicsRK4(tau, state),
-            _ => throw new ArgumentOutOfRangeException(nameof(method))
-        };
-
+        var physics = CreateDoubleSimulation(method, steps, new DoublePrecision.CartSinglePoleEquations());
         for(int i=0; i < steps; i++)
             physics.Update(0.0);
 
         return physics.State[2];
     }
 
+    private static DoublePrecision.CartSinglePolePhysics CreateDoubleSimulation(
+        IntegrationMethod method, int steps, DoublePrecision.CartSinglePoleEquations equations)
+    {
+        double[] state = new double[4];
+        state[2] = Math.PI / 2.0;
+        double tau = Duration / steps;
+
+        return method switch
+        {
+            IntegrationMethod.Euler => new DoublePrecision.CartSinglePolePhysics(tau, state, equations),
+            IntegrationMethod.RK2 => new DoublePrecision.CartSinglePolePhysicsRK2(tau, state, equations),
+            IntegrationMethod.RK4 => new DoublePrecision.CartSinglePolePhysicsRK4(tau, state, equations),
+            _ => throw new ArgumentOutOfRangeException(nameof(method))
+        };
+    }
+
     private static void PrintPrecisionComparison(IntegrationMethod method, int steps)
     {
-        double[] doubleState = new double[4];
-        doubleState[2] = Math.PI / 2.0;
         float[] singleState = new float[4];
         singleState[2] = MathF.PI / 2f;
 
         double tau = Duration / steps;
         float tauSingle = (float)tau;
 
-        DoublePrecision.CartSinglePolePhysics doublePhysics = method switch
-        {
-            IntegrationMethod.Euler => new DoublePrecision.CartSinglePolePhysics(tau, doubleState),
-            IntegrationMethod.RK2 => new DoublePrecision.CartSinglePolePhysicsRK2(tau, doubleState),
-            IntegrationMethod.RK4 => new DoublePrecision.CartSinglePolePhysicsRK4(tau, doubleState),
-            _ => throw new ArgumentOutOfRangeException(nameof(method))
-        };
+        var doublePhysics = CreateDoubleSimulation(method, steps, new DoublePrecision.CartSinglePoleEquations());
 
         SinglePrecision.CartSinglePolePhysics singlePhysics = method switch
         {

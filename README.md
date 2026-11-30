@@ -39,6 +39,18 @@ This project contains the maths/physics source code.
 A small console app that can be used to run a simulation and save a CSV file containing the model state at each timestep. The CSV file can then be used to make plots, e.g. with R and ggplot2.
 
 
+#### Reproduce Table 5
+
+Run the following from the repository root with the .NET 10 SDK.
+
+```sh
+dotnet run --project src/CartPoleConsole -c Release -- --table5
+```
+
+The command uses the paper's Table 4 parameters and a 15-second run with zero applied force. It compares the unwrapped pole angle at each candidate step end with an RK4 reference calculated at 0.001-second intervals. Linear interpolation supplies the reference angle between those intervals. For each method the command prints the passing count and its adjacent coarser failure. A passing run has a maximum absolute pole-angle error strictly below 0.01 radians.
+
+The `--analyse` command reports the older endpoint search using pole-angle error at 15 seconds and the single-versus-double precision comparison in section 6.4.
+
 ### CartPoleWinForms
 A small Windows Forms app. This app runs a simulation and shows a graph on screen of pole angle, cart position, and pole angular velocity over time.
 

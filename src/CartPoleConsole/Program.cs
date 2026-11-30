@@ -10,6 +10,12 @@ namespace CartPoleConsole
         {
             Console.WriteLine("Cart and Pole Model Simulator");
 
+            if(args.Length > 0 && args[0] == "--table5")
+            {
+                PaperAnalysis.RunTable5();
+                return;
+            }
+
             if(args.Length > 0 && args[0] == "--analyse")
             {
                 PaperAnalysis.Run();
