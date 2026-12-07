@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CartPoleConsole", "CartPole
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CartPoleWinForms", "CartPoleWinForms\CartPoleWinForms.csproj", "{D55112E9-6D9E-4B13-A7EE-47B458BEEDC6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CartPolePhysics.Tests", "CartPolePhysics.Tests\CartPolePhysics.Tests.csproj", "{8ABF856E-092D-497C-9353-78669AC57786}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{D55112E9-6D9E-4B13-A7EE-47B458BEEDC6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D55112E9-6D9E-4B13-A7EE-47B458BEEDC6}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D55112E9-6D9E-4B13-A7EE-47B458BEEDC6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8ABF856E-092D-497C-9353-78669AC57786}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8ABF856E-092D-497C-9353-78669AC57786}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8ABF856E-092D-497C-9353-78669AC57786}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8ABF856E-092D-497C-9353-78669AC57786}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
