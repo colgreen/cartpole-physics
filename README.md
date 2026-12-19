@@ -8,6 +8,8 @@ For details of this task, including derivations of the equations of motion, see 
 
 The source code in this repository can be considered to be supplementary material for that paper.
 
+The [project summary](memory/summary.md) maps the equations to the code, tests and experiments, and explains how to check the paper's results.
+
 
 ## Repository Overview
 
