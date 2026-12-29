@@ -4,11 +4,11 @@
 
 The first name under [CartPolePhysics](../src/CartPolePhysics/) selects the model. The second selects the arithmetic. For example, `DoublePole.SinglePrecision` means two poles using `float`. `SinglePole.DoublePrecision` means one pole using `double`. Each combination has its own equations and Euler, RK2 and RK4 classes.
 
-The [README overview](../README.md#source-code-overview) calls the folders `Double` and `Single` and describes exact mirrors. Use the [actual paths and signatures](physics.md#equations-of-motion) when porting code. For instance, only the double-precision single-pole `CalcAccelerations` takes a span.
+The [README table](../README.md#cartpolephysics) distinguishes the `State` array from the [argument to `CalcAccelerations`](physics.md#equations-of-motion). Only the double-precision single-pole method takes a `Span<double>`. The other three take arrays.
 
 ## State
 
-The [one-pole array](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysics.cs) has four entries. The [two-pole array](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysics.cs) appends a second angle and angular velocity. Each pole pivots directly on the cart. Both angles are measured from upright.
+The [one-pole array](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysics.cs) has four entries. The two-pole array appends a second angle and angular velocity in both [double precision](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysics.cs) and [single precision](../src/CartPolePhysics/DoublePole/SinglePrecision/CartDoublePolePhysics.cs). Each pole pivots directly on the cart. Both angles are measured from upright.
 
 | Index | Quantity | Unit and positive direction |
 | --- | --- | --- |
@@ -19,7 +19,9 @@ The [one-pole array](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSingl
 
 An angle of 0 is upright, π/2 points right and π points down. **Unwrapped** means that a full turn changes the recorded angle by 2π. This matters when subtracting two angles in [Table 5](experiments.md#table-5).
 
-Both double-pole `State` property comments list only indices 0–3. The backing fields, constructors, update loops and [tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) use six, including in [single precision](../src/CartPolePhysics/DoublePole/SinglePrecision/CartDoublePolePhysics.cs). The state-taking constructors keep the supplied array and `State` returns it. Copy it to preserve an earlier state or start an independent run. Length checks in those constructors use `Debug.Assert`.
+Both models keep the array passed to the constructor. `State` returns that array and `Update` changes it in place. Copy it to preserve a snapshot or start an independent run. The constructors check the length with `Debug.Assert`.
+
+**Pass exactly four or six entries, even in Release.** In a Release check at `d1492e3`, all 12 combinations of model, precision and method accepted a zero-filled array one entry short or long at construction. On the first `Update(1)`, short arrays caused `IndexOutOfRangeException`. With an extra entry, Euler used the expected prefix but Heun and RK4 threw `ArgumentException` when [forming a trial state](../src/CartPolePhysics/ElementwiseMath.cs). Enforcing the length at construction would change what Euler accepts. Whether callers rely on larger buffers is unknown.
 
 ## Inputs and parameters
 

@@ -86,19 +86,16 @@ public class CartDoublePoleEquations
     }
 
     /// <summary>
-    /// Calculate cart acceleration, and pole angular acceleration for a given model state and external horizontal force applied to the cart.
+    /// Calculates the cart's horizontal acceleration and both poles' angular accelerations.
     /// </summary>
-    /// <param name="state">The cart-pole model state. The model state variables are:
-    ///  [0] x-axis coordinate of the cart (metres).
-    ///  [1] x-axis velocity of the cart (m/s).
-    ///  [2] Pole 1 angle (radians). Clockwise deviation from the vertical.
-    ///  [3] Pole 1 angular velocity (radians/s). Positive is clockwise.
-    ///  [4] Pole 2 angle (radians). Clockwise deviation from the vertical.
-    ///  [5] Pole 2 angular velocity (radians/s). Positive is clockwise.
-    /// <param name="f">The external horizontal force applied to the cart.</param>
-    /// <param name="xa">Returns the cart's horizontal acceleration.</param>
-    /// <param name="thetaa1">Returns pole 1's angular acceleration.</param>
-    /// <param name="thetaa2">Returns pole 2's angular acceleration.</param>
+    /// <param name="state">
+    /// Cart position and velocity, then angle and angular velocity for pole 1 and for pole 2.
+    /// See <see cref="CartDoublePolePhysics.State"/> for the six indices, units and signs.
+    /// </param>
+    /// <param name="f">Horizontal force on the cart (N), positive to the right.</param>
+    /// <param name="xa">Cart acceleration (m/s²), positive to the right.</param>
+    /// <param name="thetaa1">Pole 1 angular acceleration (rad/s²), positive clockwise.</param>
+    /// <param name="thetaa2">Pole 2 angular acceleration (rad/s²), positive clockwise.</param>
     public void CalcAccelerations(
         float[] state,
         float f,

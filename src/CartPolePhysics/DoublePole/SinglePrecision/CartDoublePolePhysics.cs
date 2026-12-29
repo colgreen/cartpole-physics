@@ -15,30 +15,31 @@ public class CartDoublePolePhysics
     protected readonly float _tau = 0.01f;
 
     /// <summary>
-    /// The model state variables are:
-    ///  [0] x-axis coordinate of the cart (metres).
-    ///  [1] x-axis velocity of the cart (m/s).
-    ///  [2] Pole 1 angle (radians); deviation from the vertical. Positive is clockwise.
-    ///  [3] Pole 1 angular velocity (radians/s). Positive is clockwise.
-    ///  [4] Pole 2 angle (radians); deviation from the vertical. Positive is clockwise.
-    ///  [5] Pole 2 angular velocity (radians/s). Positive is clockwise.
+    /// The backing array for <see cref="State"/>.
     /// </summary>
     protected float[] _state;
 
     /// <summary>
-    /// The differential equations for the cart and single pole model.
+    /// The equations of motion for the cart and both poles.
     /// </summary>
     protected readonly CartDoublePoleEquations _equations;
 
     /// <summary>
-    /// The cart-pole model state variables.
+    /// Gets the six-element state array that <see cref="Update"/> modifies in place.
     /// </summary>
     /// <remarks>
-    /// The model state variables are:
-    ///  [0] x-axis coordinate of the cart (metres).
-    ///  [1] x-axis velocity of the cart (m/s).
-    ///  [2] Pole angle (radians); deviation from the vertical. Positive is clockwise.
-    ///  [3] Pole angular velocity (radians/s). Positive is clockwise.
+    /// <code>
+    /// [0] Cart position (m).
+    /// [1] Cart velocity (m/s).
+    /// [2] Pole 1 angle (rad).
+    /// [3] Pole 1 angular velocity (rad/s).
+    /// [4] Pole 2 angle (rad).
+    /// [5] Pole 2 angular velocity (rad/s).
+    /// </code>
+    /// <para>Cart position and velocity are positive to the right. Both angles are measured
+    /// from upright. Angles and angular velocities are positive clockwise.</para>
+    /// <para>If you supplied an array to the constructor, this is the same array.
+    /// Copy it to preserve a snapshot.</para>
     /// </remarks>
     public float[] State => _state;
 

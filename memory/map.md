@@ -5,11 +5,16 @@ The [summary](summary.md) gives the current position. See [AGENTS.md](../AGENTS.
 | Subject | Start here | Evidence in this checkout |
 | --- | --- | --- |
 | Array layout, signs, units, rods and hinges | [Terminology](terminology.md) | [Single-pole state](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysics.cs) and [two-pole state](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysics.cs) |
-| How a force changes the state | [Equations](physics.md#equations-of-motion), [integration](physics.md#one-update) and [worked checks](physics.md#worked-checks) | [SinglePole](../src/CartPolePhysics/SinglePole/) and [DoublePole](../src/CartPolePhysics/DoublePole/) in both precisions |
+| How a force changes the state | [Equations](physics.md#equations-of-motion), [integration](physics.md#one-update) and [worked checks](physics.md#worked-checks) | [SinglePole](../src/CartPolePhysics/SinglePole/) and [DoublePole](../src/CartPolePhysics/DoublePole/) in both precisions, [default timestep tests](../src/CartPolePhysics.Tests/DoublePoleTimestepTests.cs) |
+| Checking changes to the integrators | [Independent test cases](physics.md#independent-checks-for-the-integrators) and [a trial sharing derivative calculations](physics.md#sharing-the-derivative-calculation) | [RK4 stage order](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK4.cs) and [fused multiply-add](../src/CartPolePhysics/ElementwiseMath.cs) |
 | Why damping belongs to each hinge | [Derivation of the test values](physics.md#what-the-tests-establish) | [xUnit tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) |
 | Step counts, reference angles and precision | [Table 5](experiments.md#table-5), [why the searches differ](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) | [README command](../README.md#reproduce-table-5), [console dispatch](../src/CartPoleConsole/Program.cs) and [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) |
 | Data generation and Figures 5–6 | [CSV and R workflow](plots.md#reproduce-the-figures) and [Euler energy check](experiments.md#energy-in-figure-5) | [Recorder](../src/CartPoleConsole/SinglePole/DoublePrecision/CartSinglePoleSimulator.cs) and [scripts, CSVs and plots](../r-ggplot2/) |
 | Desktop demonstration | [Timing, curves and scale checks](plots.md#winforms-graph) and [completed plan](plans/archive/winforms-graph.md) | [Sampler](../src/CartPoleWinForms/GraphSimulation.cs), [sampling test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs), [Form1](../src/CartPoleWinForms/Form1.cs) and [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) |
+
+The [library project](../src/CartPolePhysics/CartPolePhysics.csproj) leaves XML documentation generation off by default. To check the API comments, run `dotnet build src/CartPolePhysics -c Release -p:GenerateDocumentationFile=true -warnaserror`. An unclosed tag can cause the compiler to omit a method's entire description from the XML file.
+
+At `d1492e3` a Windows Release rebuild of the whole solution with `-t:Rebuild -p:Nullable=enable` produced no warnings using SDK 11.0.101 targeting .NET 10. The project files still leave nullable checking off. Compiler checks alone cannot enforce the [array contract](terminology.md#state) at runtime.
 
 ## Paper and review records
 

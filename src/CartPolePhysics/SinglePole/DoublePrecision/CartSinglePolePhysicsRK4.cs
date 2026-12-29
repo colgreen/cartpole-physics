@@ -78,8 +78,8 @@ public sealed class CartSinglePolePhysicsRK4 : CartSinglePolePhysics
     /// Update the model state. I.e. move the state forward by one timestep.
     /// </summary>
     /// <param name="f">The external horizontal force applied to the cart.</param>
-    /// <remarks>This implementation of Update() uses classic 4th order Runge-Kutta;  this is considerably more
-    /// accurate that Euler's method or 2nd order Runge-Kutta for a given timestep size.</remarks>
+    /// <remarks>Classical fourth-order Runge-Kutta (RK4) combines four state derivatives
+    /// with weights of 1/6, 1/3, 1/3 and 1/6 in stage order.</remarks>
     public override void Update(double f)
     {
         // Calc the cart and pole accelerations for the current/initial model state.

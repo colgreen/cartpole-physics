@@ -15,6 +15,6 @@ p = ggplot() +
   xlab("time (seconds)") +
   ylab("pole angle (radians)")
 
-ggsave(filename="Euler-vs-RK4.png", plot=p, height=4, width=7, units="in", dpi=100, type="cairo")
+ggsave(filename="euler-vs-RK4.png", plot=p, height=4, width=7, units="in", dpi=100, type="cairo")
 
 

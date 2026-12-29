@@ -13,11 +13,15 @@ if ($LASTEXITCODE -ne 0) { throw 'CSV generation failed.' }
 Copy-Item -Path r-ggplot2/*.R -Destination $dir -ErrorAction Stop
 Rscript --vanilla "$dir/ggplot-script-euler.R"
 Rscript --vanilla "$dir/ggplot-script-euler-vs-RK4.R"
+$plots = @(Get-ChildItem -LiteralPath $dir -File -Filter '*.png' -Name)
+if ($plots.Count -ne 2 -or $plots -cnotcontains 'eulers-method.png' -or $plots -cnotcontains 'euler-vs-RK4.png') {
+    throw "Unexpected plot filenames in $dir"
+}
 ```
 
 The [recorder](../src/CartPoleConsole/SinglePole/DoublePrecision/CartSinglePoleSimulator.cs) saves the initial state at zero, then updates with zero force, increments time and records each result. It allocates `Round(duration / Tau) + 1` samples. All three step sizes divide 15 s evenly. Other durations can round to a different end time.
 
-The [README](../README.md#cartpoleconsole) describes model state output. The active writer exports only `time,theta` in seconds and radians using invariant formatting, three decimals for time and round-trip formatting for angle. The console offers no switch to select the other simulators.
+The [console CSV export](../README.md#cartpoleconsole) writes only `time,theta` in seconds and radians. It uses invariant formatting with three decimal places for time and round-trip formatting for angle. The console offers no switch to select the other simulators.
 
 | Step | Samples per file, including both ends | Euler (RK1) | RK4 |
 | --- | ---: | --- | --- |
@@ -27,9 +31,16 @@ The [README](../README.md#cartpoleconsole) describes model state output. The act
 
 - [Figure 5](../r-ggplot2/eulers-method.png) uses [all three Euler series](../r-ggplot2/ggplot-script-euler.R). See the [energy check](experiments.md#energy-in-figure-5) for the growing swings.
 - [Figure 6](../r-ggplot2/euler-vs-RK4.png) uses [Euler and RK4 at 0.001 s](../r-ggplot2/ggplot-script-euler-vs-RK4.R). Neither script plots the two coarser RK4 runs. §6.2 describes their agreement at plot resolution.
-- The second script writes `Euler-vs-RK4.png`. Git and the [paper source](map.md#paper-and-review-records) use `euler-vs-RK4.png`. On a case-sensitive filesystem, running the script can leave the tracked image unchanged and create a second file. Compare the generated file by its actual name.
+
+The [paper source](map.md#paper-and-review-records) and Git use `euler-vs-RK4.png` with a lowercase `e`. The check above compares the generated names case-sensitively even on Windows, where looking up a path can hide a capitalisation error.
 
 In the [Windows Release checks](summary.md#current-position), all six CSVs matched line by line, ignoring line endings. R 4.1.2 and ggplot2 3.3.5 with Cairo reproduced both PNGs byte for byte. Their SHA-256 hashes also matched the images in the [website checkout](map.md#paper-and-review-records). Fonts and graphics libraries can affect rendering, so check the series separately if the PNGs differ.
+
+### Console sampling options
+
+At `d1492e3` only the one-pole double-precision recorder is reachable from [Main](../src/CartPoleConsole/Program.cs). It fills position and velocity arrays that the CSV writer never reads. The other three recorders and the extra `InitSim_*` and `Save` methods have no path from the command line. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) calls the physics classes directly, including for the float comparison.
+
+A disposable Windows Release trial used one method choice for both the filename and the integrator. It wrote each row directly, using `step * physics.Tau` as in the [graph sampler](../src/CartPoleWinForms/GraphSimulation.cs), preserving the release and the formats above. All six names and file contents matched the console output byte for byte and the tracked CSVs after line-ending normalisation. This covers the six runs above. Whether to keep the unused recorders as examples is open.
 
 ## WinForms graph
 

@@ -64,8 +64,8 @@ public sealed class CartSinglePolePhysicsRK2 : CartSinglePolePhysics
     /// Update the model state. I.e. move the state forward by one timestep.
     /// </summary>
     /// <param name="f">The external horizontal force applied to the cart.</param>
-    /// <remarks>This implementation of Update() uses a 2nd order Runge-Kutta method, specifically Heune's method; 
-    /// this is considerably more accurate that Euler's method for a given timestep size.</remarks>
+    /// <remarks>Heun's method (RK2) averages the state derivatives at the start of the step
+    /// and at the endpoint predicted by forward Euler.</remarks>
     public override void Update(double f)
     {
         // Calc the cart and pole accelerations for the current/initial state.
