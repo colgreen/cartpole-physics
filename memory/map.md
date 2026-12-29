@@ -9,7 +9,7 @@ The [summary](summary.md) gives the current position. See [AGENTS.md](../AGENTS.
 | Why damping belongs to each hinge | [Derivation of the test values](physics.md#what-the-tests-establish) | [xUnit tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) |
 | Step counts, reference angles and precision | [Table 5](experiments.md#table-5), [why the searches differ](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) | [README command](../README.md#reproduce-table-5), [console dispatch](../src/CartPoleConsole/Program.cs) and [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) |
 | Data generation and Figures 5–6 | [CSV and R workflow](plots.md#reproduce-the-figures) and [Euler energy check](experiments.md#energy-in-figure-5) | [Recorder](../src/CartPoleConsole/SinglePole/DoublePrecision/CartSinglePoleSimulator.cs) and [scripts, CSVs and plots](../r-ggplot2/) |
-| Desktop demonstration | [Timing, curves and scale checks](plots.md#winforms-graph) and [proposed changes](plans/winforms-graph.md) | [Form1.Init and RunSimulation](../src/CartPoleWinForms/Form1.cs) |
+| Desktop demonstration | [Timing, curves and scale checks](plots.md#winforms-graph) and [completed plan](plans/archive/winforms-graph.md) | [Sampler](../src/CartPoleWinForms/GraphSimulation.cs), [sampling test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs), [Form1](../src/CartPoleWinForms/Form1.cs) and [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) |
 
 ## Paper and review records
 

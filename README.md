@@ -54,5 +54,12 @@ The command uses the paper's Table 4 parameters and a 15-second run with zero ap
 The `--analyse` command reports the older endpoint search using pole-angle error at 15 seconds and the single-versus-double precision comparison in section 6.4.
 
 ### CartPoleWinForms
-A small Windows Forms app. This app runs a simulation and shows a graph on screen of pole angle, cart position, and pole angular velocity over time.
+
+The Windows Forms app simulates a cart with two poles for 15 seconds with no applied force. Three panels share a time axis and show both pole angles (rad), cart position (m) and cart velocity (m/s). Zooming along the time axis in one panel updates all three.
+
+Run the app on Windows from the repository root.
+
+```sh
+dotnet run --project src/CartPoleWinForms -c Release
+```
 

@@ -12,11 +12,12 @@ Project-specific rules in this file take precedence.
 
 ## Checks from the repository root
 
-The library, console and xUnit tests target .NET 10. The full [solution](src/CartPolePhysics.sln) includes a Windows Forms app. These commands build the solution on Windows and run the physics tests.
+The projects target .NET 10. The full [solution](src/CartPolePhysics.sln) includes a Windows Forms app and its [offscreen graph tests](memory/plots.md#winforms-graph). Run these checks on Windows. The physics and sampler tests can also run separately on other platforms.
 
 ```sh
 dotnet build src/CartPolePhysics.sln -c Release
 dotnet test src/CartPolePhysics.Tests -c Release
+dotnet test src/CartPoleWinForms.Tests -c Release
 ```
 
 For changes affecting the single-pole equations, integration or paper results, compare the relevant [experiment outputs](memory/experiments.md) with the results of these commands.

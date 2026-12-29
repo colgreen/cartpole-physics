@@ -33,17 +33,23 @@ In the [Windows Release checks](summary.md#current-position), all six CSVs match
 
 ## WinForms graph
 
-[CartPoleWinForms](../src/CartPoleWinForms/CartPoleWinForms.csproj) uses ZedGraph on Windows. [Form1.Init](../src/CartPoleWinForms/Form1.cs) runs [two-pole Heun](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK2.cs) in double precision with default parameters, zero force, a 0.01 s step and initial state `[0, 0, π/2, 0, π, 0]`. This path is independent of the paper figures.
+[Form1.Init](../src/CartPoleWinForms/Form1.cs) plots the samples from [GraphSimulation.Run](../src/CartPoleWinForms/GraphSimulation.cs) with ZedGraph. This local demonstration uses [two-pole Heun](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK2.cs) in double precision with default parameters, zero force, a 0.01 s step and initial state `[0, 0, π/2, 0, π, 0]`. The model follows [§5, equations (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records). The paper figures use a separate simulation.
 
-**Sample times.** `RunSimulation` writes the initial state into slot zero. The loop starts at zero, calls `Update`, then overwrites that slot before advancing the time. The 1,500 labels run from 0 to 14.99 s for states from 0.01 to 15 s. At label zero, the first angle was π/2 + 0.000735 rad. The [console recorder](../src/CartPoleConsole/DoublePole/DoublePrecision/CartDoublePoleSimulator.cs) preserves the initial value and would include 1,501 points for the same setup.
+**Sample times.** Each curve has 1,501 points. Sample zero preserves the release. Sample `i` copies the state after `i` updates at `i × Tau` seconds, so the last point is at 15 s. The old loop overwrote the release and labelled each updated state one step early.
 
-**Curves and scales.** The [README](../README.md#cartpolewinforms) describes pole angle, cart position and pole angular velocity. The form adds both angles, cart position and `xv` from `State[1]`, which is cart velocity. The [angular velocities](terminology.md#state) are in slots 3 and 5. Only position uses the right axis.
+The [xUnit test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs) compiles the same sampler without Windows Forms. It checks release, the first pole angle of π/2 + 0.000735 rad at 0.01 s (absolute tolerance 10⁻¹² rad), and the 15 s endpoint. It checks every time against `i / 100` within 10⁻¹² s and all four values exactly against a separate run of the same integrator. This tests sampling and state selection, leaving the accuracy of the integrator to other checks.
 
-We compared the arrays from `RunSimulation` with the axis limits in `Init` without opening a window.
+**Curves and scales.** The [Windows app](../README.md#cartpolewinforms) groups the [state variables](terminology.md#state) by unit. One panel shows both pole angles (slots 2 and 4, rad), one shows cart position (slot 0, m) and one shows cart velocity (slot 1, m/s). ZedGraph fits the vertical scales independently. Time zoom and pan are linked. `AlignTimeAxes` reserves the widest axis labels across all panels so changes in decimal places do not shift one plot sideways.
 
-| Series | Measured interval | Configured axis | Samples outside limits |
-| --- | --- | --- | ---: |
-| Cart position | −0.02947 to 0.08683 m | Right, 0 to 0.025 m | 1,268 of 1,500 |
-| Cart velocity | −0.25043 to 0.24681 m/s | Left, 1 to 5 rad | 1,500 of 1,500 |
+On 29 December 2026 the user chose to keep cart velocity and correct the README. The [first README](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/README.md#cartpolewinforms) described pole angular velocity. At that revision the [form](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/CartPoleWinForms/Form1.cs) already plotted [cart velocity](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/CartPolePhysics/Double/CartSinglePolePhysics.cs), then in slot 2. The index change in `358fb9f` and the two-pole change in `b91d681` retained that quantity. The original intent is uncertain.
 
-A missing curve at these scales cannot establish that the cart stayed still. For timing or magnitude checks, inspect the state after a known number of updates. The [choice of velocities to display](plans/winforms-graph.md#first-decision) remains open.
+**Checking the display.** The [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) construct `Form1` offscreen. They check every curve against the same simulation and tolerances as the sampler test, verify labels and axis limits, and compare plot edges to within one pixel after resizing. Run both [test projects](../AGENTS.md#checks-from-the-repository-root) when changing the graph.
+
+Local Windows Release checks on 29 December 2026 gave these results for the 1,501 samples per curve above. The old limits are from `cf00313`, after the timing fix. Cart velocity then shared the pole angle axis.
+
+| Series | Measured range | Old limits | Samples clipped before | Samples clipped now |
+| --- | --- | --- | ---: | ---: |
+| Cart position | −0.02947 to 0.08683 m | 0 to 0.025 m | 1,268 | 0 |
+| Cart velocity | −0.25043 to 0.24681 m/s | 1 to 5 rad | 1,501 | 0 |
+
+Both angles also fit their scale. In a separate offscreen check at 96 DPI, the traces fit at seven window sizes, including the minimum client area of 480 × 350 pixels. Smaller windows left too little space for the velocity labels. Zooming and panning from each panel kept the time ranges identical and the plot edges aligned within one pixel. Undoing these operations restored the full 0–15 s interval.

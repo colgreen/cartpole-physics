@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
-using CartPolePhysics.DoublePole.DoublePrecision;
 using ZedGraph;
 
 namespace CartPoleWinForms;
@@ -11,87 +10,118 @@ public partial class Form1 : Form
     public Form1()
     {
         InitializeComponent();
+
+        // Keep all three plots tall enough for their axis labels.
+        MinimumSize = SizeFromClientSize(LogicalToDeviceUnits(new Size(480, 350)));
         Init();
     }
 
     private void Init()
     {
-        double[] state = new double[6];
-        state[2] = Math.PI / 2.0; // theta = 90 degrees.
-        state[4] = Math.PI;       // theta2 = 180 degrees.
+        MasterPane master = zed.MasterPane;
+        master.PaneList.Clear();
+        master.InnerPaneGap = 0;
+        zed.IsSynchronizeXAxes = true;
 
-        var physics = new CartDoublePolePhysicsRK2(0.01, state);
+        GraphPane angles = AddPane("rad");
+        GraphPane position = AddPane("m");
+        GraphPane velocity = AddPane("m/s", showTime: true);
 
-        const int durationSecs = 15;
-        int steps = (int)(durationSecs / physics.Tau);
+        LineItem theta1 = AddLine(angles, "Pole 1 angle", Color.FromArgb(19, 83, 149));
+        LineItem theta2 = AddLine(angles, "Pole 2 angle", Color.FromArgb(182, 72, 0));
+        LineItem x = AddLine(position, "Cart position", Color.Teal);
+        LineItem xv = AddLine(velocity, "Cart velocity", Color.FromArgb(102, 64, 161));
+        foreach(GraphSample sample in GraphSimulation.Run())
+        {
+            theta1.AddPoint(sample.Time, sample.Theta1);
+            theta2.AddPoint(sample.Time, sample.Theta2);
+            x.AddPoint(sample.Time, sample.X);
+            xv.AddPoint(sample.Time, sample.Xv);
+        }
 
-        double[] t_series = new double[steps];
-        double[] x_series = new double[steps];
-        double[] xv_series = new double[steps];
-        double[] theta1_series = new double[steps];
-        double[] theta2_series = new double[steps];
-
-        RunSimulation(
-            physics,
-            t_series,
-            x_series,
-            xv_series,
-            theta1_series,
-            theta2_series);
-
-        PointPairList x_ppl = new(t_series, x_series);
-        PointPairList xv_ppl = new(t_series, xv_series);
-        PointPairList theta1_ppl = new(t_series, theta1_series);
-        PointPairList theta2_ppl = new(t_series, theta2_series);
-
-        GraphPane pane = zed.GraphPane;
-        pane.AddCurve("theta1", theta1_ppl, Color.Black, SymbolType.None);
-        pane.AddCurve("theta2", theta2_ppl, Color.Purple, SymbolType.None);
-        LineItem curveX = pane.AddCurve("x", x_ppl, Color.Red, SymbolType.None);
-        curveX.IsY2Axis = true;
-        pane.Y2Axis.IsVisible = true;
-        pane.YAxis.Scale.Min = 1;
-        pane.YAxis.Scale.Max = 5;
-        pane.Y2Axis.Scale.Min = 0;
-        pane.Y2Axis.Scale.Max = 0.025;
-        pane.Title.IsVisible = false;
-        pane.XAxis.Title.Text = "Time (seconds)";
-        pane.YAxis.Title.Text = "Pole angle (radians)";
-        pane.Y2Axis.Title.Text = "Cart position (metres)";
-
-        LineItem curveXV = pane.AddCurve("xv", xv_ppl, Color.Blue, SymbolType.None);
-
+        // Leave room for the shared time labels below the last plot.
+        using Graphics graphics = zed.CreateGraphics();
+        master.SetLayout(graphics, true, [1, 1, 1], [1f, 1f, 1.3f]);
         zed.AxisChange();
+
+        // Start with a tick at every second, then let ZedGraph pick finer ticks on zoom.
+        foreach(GraphPane pane in master.PaneList)
+            pane.XAxis.Scale.MajorStepAuto = true;
+
+        AlignTimeAxes();
+        zed.ZoomEvent += (_, _, _) => AlignTimeAxes();
+        zed.Resize += (_, _) => AlignTimeAxes();
     }
 
-    private static void RunSimulation(
-        CartDoublePolePhysics physics,
-        double[] t_series,
-        double[] x_series,
-        double[] xv_series,
-        double[] theta1_series,
-        double[] theta2_series)
+    private GraphPane AddPane(string unit, bool showTime = false)
     {
-        double t = 0.0;
+        GraphPane pane = new();
+        pane.Title.IsVisible = false;
+        pane.Border.IsVisible = false;
+        pane.Chart.Border.IsVisible = false;
+        pane.IsFontsScaled = false;
+        pane.Margin.Top = pane.Margin.Bottom = 3;
+        pane.Margin.Right = 6;
+        pane.Legend.Border.IsVisible = false;
+        pane.Legend.Position = LegendPos.TopFlushLeft;
+        pane.Legend.FontSpec.Family = "Segoe UI";
+        pane.Legend.FontSpec.Size = 13;
+        pane.Legend.FontSpec.IsBold = true;
 
-        // Record initial state.
-        t_series[0] = t;
-        x_series[0] = physics.State[0];
-        xv_series[0] = physics.State[1];
-        theta1_series[0] = physics.State[2];
-        theta2_series[0] = physics.State[4];
+        pane.YAxis.Title.Text = unit;
+        pane.XAxis.Title.Text = "Time (s)";
+        pane.XAxis.Title.IsVisible = showTime;
+        pane.XAxis.Scale.IsVisible = showTime;
+        pane.XAxis.Scale.Min = 0;
+        pane.XAxis.Scale.Max = GraphSimulation.DurationSecs;
+        pane.XAxis.Scale.MajorStep = 1;
 
-        for(int timestep=0; timestep < t_series.Length; timestep++, t += physics.Tau)
+        ConfigureAxis(pane.XAxis);
+        ConfigureAxis(pane.YAxis);
+        zed.MasterPane.Add(pane);
+        return pane;
+    }
+
+    private void AlignTimeAxes()
+    {
+        // Tick labels can grow when zooming. Reserve the widest labels on both sides
+        // so the same time is drawn at the same horizontal position in every pane.
+        using Graphics graphics = zed.CreateGraphics();
+        float left = 0, right = 0;
+        foreach(GraphPane pane in zed.MasterPane.PaneList)
         {
-            // Update model state.
-            physics.Update(0.0);
-
-            // Record state.
-            t_series[timestep] = t;
-            x_series[timestep] = physics.State[0];
-            xv_series[timestep] = physics.State[1];
-            theta1_series[timestep] = physics.State[2];
-            theta2_series[timestep] = physics.State[4];
+            pane.YAxis.MinSpace = pane.Y2Axis.MinSpace = 0;
+            RectangleF chart = pane.CalcChartRect(graphics);
+            left = Math.Max(left, chart.Left - pane.Rect.Left - pane.Margin.Left);
+            right = Math.Max(right, pane.Rect.Right - chart.Right - pane.Margin.Right);
         }
+
+        foreach(GraphPane pane in zed.MasterPane.PaneList)
+        {
+            pane.YAxis.MinSpace = left;
+            pane.Y2Axis.MinSpace = right;
+        }
+    }
+
+    private static void ConfigureAxis(Axis axis)
+    {
+        axis.Color = Color.SlateGray;
+        axis.MinorTic.IsAllTics = false;
+        axis.MajorTic.IsInside = axis.MajorTic.IsOpposite = false;
+        axis.MajorGrid.IsVisible = true;
+        axis.MajorGrid.Color = Color.FromArgb(217, 225, 234);
+        axis.MajorGrid.DashOff = 0;
+    }
+
+    private static LineItem AddLine(GraphPane pane, string label, Color color)
+    {
+        LineItem curve = pane.AddCurve(label, new PointPairList(), color, SymbolType.None);
+        curve.Line.Width = 2;
+        curve.Line.IsAntiAlias = true;
+
+        // Draw a continuous path of straight segments without rounding the measured peaks.
+        curve.Line.IsSmooth = true;
+        curve.Line.SmoothTension = 0;
+        return curve;
     }
 }

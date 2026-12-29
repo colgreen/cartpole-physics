@@ -43,7 +43,7 @@ With the [Table 4 parameters](experiments.md#common-inputs), these local double-
 
 ## What the tests establish
 
-The four [xUnit cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) cover instantaneous two-pole accelerations only. The [worked checks](#worked-checks), [console experiments](experiments.md) and [plot checks](plots.md) are separate.
+The four [damping cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) cover instantaneous two-pole accelerations only. Separate [graph tests](plots.md#winforms-graph) check the sampling times, plotted variables and scales. The [worked checks](#worked-checks) and [console experiments](experiments.md) run outside xUnit.
 
 The [12 July damping decision](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/decisions.md?plain=1#L18) allows different hinge constructions. Commit `a761c4c` introduced separate coefficients. Equal defaults would conceal a mix-up, so the tests added in `1fb8a18` use unequal coefficients and swap the complete pole inputs in both precisions.
 
