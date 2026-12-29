@@ -4,20 +4,20 @@
 
 ## Common inputs
 
-In [§6.2 of the paper](map.md#paper-and-review-records), the pole starts at rest pointing horizontally to the right. Start at `[0, 0, π/2, 0]`, use zero applied force throughout, and simulate 15 seconds. Table 4 specifies a 1 kg cart and a 0.1 kg rod of length 1 m. Use `r = 0.5` m, `g = 9.8` m/s², `b_c = 0.1` N s/m and `b_p = 0.001` N m s/rad.
+For [§6.2, Table 4](map.md#paper-and-review-records), start at `[0, 0, π/2, 0]` (at rest, pole pointing right) and apply zero force for 15 s. Use a 1 kg cart, a 0.1 kg rod of length 1 m, `r = 0.5` m, `g = 9.8` m/s², `b_c = 0.1` N s/m and `b_p = 0.001` N m s/rad.
 
-[RunTable5](../src/CartPoleConsole/PaperAnalysis.cs) supplies the six physical parameters explicitly. The CSV generator and `--analyse` rely on [equation defaults](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePoleEquations.cs). Changing the defaults would change those runs while leaving Table 5’s inputs fixed. The callers set the starting angle.
+[RunTable5](../src/CartPoleConsole/PaperAnalysis.cs) fixes all six physical parameters explicitly. Changes to the [double-precision defaults](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePoleEquations.cs) affect CSV generation and `--analyse`. The precision comparison also depends on the [single-precision defaults](../src/CartPolePhysics/SinglePole/SinglePrecision/CartSinglePoleEquations.cs).
 
 ## Table 5
 
 The [README command](../README.md#reproduce-table-5) reproduces the [7 December table and search](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/public/research/cart-pole/cart-pole-equations.html#L2229-L2272).
 
 1. Save the initial angle and 15,000 double-precision RK4 updates at 0.001 s. This recreates the reference series plotted in Figure 6.
-2. Run each candidate for `N` steps of `15/N` seconds. At step end `i`, [MeasurePeakAngleError](../src/CartPoleConsole/PaperAnalysis.cs) locates the reference at grid position `i × 15000 / N` using integer quotient and remainder. It interpolates the angle linearly between saved points where necessary.
+2. Run each candidate for `N` steps of `15.0 / N` seconds. At step end `i`, [MeasurePeakAngleError](../src/CartPoleConsole/PaperAnalysis.cs) uses the quotient and remainder of `(long)i * 15000` divided by `N` to locate the reference and interpolate linearly between saved angles.
 3. Take the largest absolute difference in [unwrapped angles](terminology.md#state) over those step ends. A pass requires **strictly less than 0.01 rad**. Compare before rounding.
 4. `FindPassingStepCount` doubles the count from 2 until a trial passes, then bisects the bracket until the passing and failing counts are adjacent.
 
-On 19 December 2026 the Release run at `2dce084` reproduced all three counts and their coarser failures. These are the measured maxima in radians, rounded for display.
+Local Release runs at `2dce084` and `e7a3045` gave these maximum absolute errors in radians, rounded for display.
 
 | Method | Passing N | Maximum at N | Failing N−1 | Maximum at N−1 |
 | --- | ---: | ---: | ---: | ---: |
@@ -25,19 +25,15 @@ On 19 December 2026 the Release run at `2dce084` reproduced all three counts and
 | RK2 (Heun) | 1,053 | 0.00999880005 | 1,052 | 0.01001151334 |
 | Euler | 1,203,384 | 0.00999999646 | 1,203,383 | 0.01000000478 |
 
-The search establishes these adjacent results. It skips many counts and cannot rule out every smaller passing count without a monotonicity argument. Its error measure covers only the angle at candidate step ends for this experiment. Other states, intermediate times and controlled runs need their own checks.
+The search skips many counts, so the adjacent failures alone cannot rule out a smaller passing count. Other state variables, intermediate times and controlled runs need their own checks.
 
-**Reference check.** The paper reports about 7.3 × 10⁻¹¹ rad maximum difference between the 1 ms RK4 reference and a 5 µs RK4 run at shared times. Comparing every 1 ms update with 200 successive 5 µs updates locally gave 7.35 × 10⁻¹¹ rad. This measures agreement on the shared grid. It does not bound the interpolation error between grid points.
+**Reference check.** For the [Table 4 inputs](#common-inputs), compare each 1 ms [RK4](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysicsRK4.cs) update with 200 successive 5 µs RK4 updates. The largest absolute angle difference at shared times was 7.35 × 10⁻¹¹ rad locally, at 15 s. The [website review](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/cart-pole-equations.md#numerical-reproduction) records 7.34 × 10⁻¹¹ rad and the paper reports about 7.3 × 10⁻¹¹ rad. The cause of the last-digit difference is unknown. Both measurements are far below 0.01 rad. Neither bounds the interpolation error between grid points.
 
 ## Why the older search differs
 
-The [July decisions](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/decisions.md#L26-L32) describe an endpoint experiment. The [later review record](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/cart-pole-equations.md#numerical-reproduction) distinguishes it from the December table. Both are reproducible.
+The first part of `--analyse` reproduces the [July endpoint experiment](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/decisions.md?plain=1#L26-L32). It compares only the angle at 15 s with RK4 at 5 µs (3,000,000 steps, final angle 2.88964490844 rad). It prints candidate minus reference and tests the absolute value. It found 168 steps for RK4, 426 for Heun and 1,203,384 for Euler.
 
-The first part of `--analyse` compares only the final angle with RK4 at 5 µs (3,000,000 steps, final angle 2.88964490844 rad). It prints candidate minus reference and tests the absolute value. It found 168 steps for RK4, 426 for Heun and 1,203,384 for Euler.
-
-Heun with 426 steps finishes just inside the tolerance at −0.00978981 rad signed error. The peak absolute error earlier in the run was **0.01547142 rad at step 176** (about 6.197 s), exceeding the 0.01 rad limit.
-
-To check the peak, interpolate the [recorded 1 ms RK4 angles](../r-ggplot2/theta-RK4-tau0_001.csv) at each of the 426 step ends using the [Table 5 procedure](#table-5). The `--table5` command generates its own reference in memory.
+Heun with 426 steps finishes just inside the tolerance at −0.00978981 rad signed error. The [Table 5 procedure](#table-5) gives a peak absolute error of **0.01547142 rad at step 176** (about 6.197 s), above the 0.01 rad limit. To reproduce it, run [Heun](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysicsRK2.cs) at `15.0 / 426` s and interpolate the [recorded 1 ms RK4 angles](../r-ggplot2/theta-RK4-tau0_001.csv) at each step end.
 
 ## Precision comparison
 

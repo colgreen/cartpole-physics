@@ -2,7 +2,7 @@
 
 ## Equations of motion
 
-[Paper §5](map.md#paper-and-review-records) assumes horizontal cart motion at fixed height and slender uniform poles hinged at their bases. For two poles, the hinges can be at different fixed offsets on the same cart. They share its acceleration. There is no joint between the poles. The paper derives a general sum over poles. This library implements the one- and two-pole cases explicitly.
+[Paper §5](map.md#paper-and-review-records) assumes a cart moving horizontally at fixed height. Each slender uniform rod hinges directly on the cart at one end. The hinges can have different fixed offsets but share the cart’s acceleration. The library implements the one- and two-pole cases of the paper’s general model.
 
 | Paper | Double precision | Single precision |
 | --- | --- | --- |
@@ -11,17 +11,15 @@
 
 Each `CalcAccelerations` reads one [state](terminology.md#state) and force. It computes the cart acceleration first, then uses it for each angular acceleration before any state changes. Cart position is integrated even though its absolute value drops out of the accelerations.
 
-Three details explain the formulae.
-
-- **Inertia.** In §4.1, `J = mr²/3` is inertia about the rod's centre of mass. Adding `mr²` gives `4mr²/3` about the pivot. This accounts for the factor 3/4 in the code. Commit `76210fb` replaced the earlier 7/3 and 3/7 factors. Commit `894826e` changed the constructor geometry to [centre-of-mass distance](terminology.md#inputs-and-parameters).
+- **Inertia.** In §4.1, `J = mr²/3` is inertia about the rod’s centre of mass, where [`r` is half the full rod length](terminology.md#inputs-and-parameters). Adding `mr²` gives `4mr²/3` about the pivot. This accounts for the factor 3/4 in the code. Commit `76210fb` replaced the earlier 7/3 and 3/7 factors.
 - **Evaluation order.** Solving for cart acceleration first avoids dividing by the cosine of a pole angle, which vanishes at horizontal release. For positive masses the denominator is at least the cart mass plus one quarter of the combined pole mass. Each pole also needs a positive `r`. Constructors accept parameters without enforcing the paper’s physical domain.
 - **Damping.** Linear damping is smooth through rest and can be evaluated from each trial state's velocities. With clockwise-positive angular velocity and anticlockwise-positive moments, the paper writes the opposing moment as `b_p × angular velocity`. It enters (49) and (51) with a minus sign. Each hinge also contributes to cart acceleration. Coefficients are assumed nonnegative.
 
 The [Table 4 parameters](experiments.md#common-inputs) match the single-pole defaults. The two-pole model uses the same cart and first pole. Both hinges default to 0.001 N m s/rad.
 
-**Why is the second pole so short?** Colin found two poles of similar length harder to balance. In `0b89f69` he shortened the second pole from 0.8 m to 0.1 m and reduced its mass from 0.08 kg to 0.01 kg. The current default `r2 = 0.05` m measures the distance from the hinge to the centre of that 0.1 m rod.
+**Why is the second pole so short?** Colin found poles of similar length harder to balance. In `0b89f69` he shortened the second rod from 0.8 m to 0.1 m and reduced its mass from 0.08 kg to 0.01 kg. Its default `r2` is therefore 0.05 m.
 
-The library assumes the horizontal constraint holds. It does not implement the track-contact checks in §§3.7.1 and 3.8 or model collisions.
+As in §5.1, cart mass includes any wheels and the equations neglect their rotational inertia. The library assumes the cart stays on the track. It omits the contact checks in §§3.7.1 and 3.8 and does not model collisions.
 
 ## One update
 
@@ -35,7 +33,9 @@ For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the secon
 
 The RK subclasses override the Euler base class and reuse stage arrays. [ElementwiseMath.MultiplyAdd](../src/CartPolePhysics/ElementwiseMath.cs) constructs trial states with fused multiply-add and checks for equal span lengths. The nominal default step is 0.01 s. The double-precision two-pole base initialises it from the float literal `0.01f`. Pass the step explicitly for comparisons.
 
-**Worked checks.** With the Table 4 parameters, these local double-precision results agree with [§6.3](map.md#paper-and-review-records) to the digits shown.
+### Worked checks
+
+With the [Table 4 parameters](experiments.md#common-inputs), these local double-precision results agree with [§6.3](map.md#paper-and-review-records) to the digits shown. State arrays use the [library order and units](terminology.md#state).
 
 - From upright rest with +1 N, one 0.01 s Euler step gave `[0, 0.00975610, 0, −0.01463415]`.
 - From horizontal rest pointing right with zero force, one 0.01 s Heun step increased the angle by 0.000735 rad and gave 0.14697795 rad/s.
@@ -43,12 +43,12 @@ The RK subclasses override the Euler base class and reuse stage arrays. [Element
 
 ## What the tests establish
 
-The [12 July damping decision](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/decisions.md#L18) allows different hinge constructions. Commit `a761c4c` introduced separate coefficients. Equal defaults would conceal a mix-up. [DoublePoleDampingTests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) in `1fb8a18` uses unequal coefficients and swaps the complete pole inputs in both precisions.
+The four [xUnit cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) cover instantaneous two-pole accelerations only. The [worked checks](#worked-checks), [console experiments](experiments.md) and [plot checks](plots.md) are separate.
+
+The [12 July damping decision](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/decisions.md?plain=1#L18) allows different hinge constructions. Commit `a761c4c` introduced separate coefficients. Equal defaults would conceal a mix-up, so the tests added in `1fb8a18` use unequal coefficients and swap the complete pole inputs in both precisions.
 
 Both poles are upright on a 1 kg cart at rest. The long pole has mass 0.1 kg, `r = 0.5` m and damping 0.001 N m s/rad. The short pole has mass 0.2 kg, `r = 0.25` m and damping 0.004 N m s/rad. Only the short pole rotates, at 1 rad/s.
 
 Its damping moment of 0.004 N m contributes `(3/4) × 0.004 / 0.25 = 0.012` N to the cart numerator. With +1 N applied, (50) gives `(1 + 0.012) / 1.075 = 1012/1075` m/s². Equation (51) gives `−1518/1075` and `−3294/1075` rad/s² for the long and short poles. Swapping poles swaps those outputs and leaves the cart acceleration fixed. The absolute tolerances are 1e−12 for double and 1e−6 for float.
 
-In the paper’s §6.3 two-pole example both poles start at rest and the second pole points horizontally right, so all damping terms vanish. Using the same masses, distances and force as above, the local calculation gave +0.816327 m/s² for the cart and −1.224490 and +29.4 rad/s² for the poles, matching the paper.
-
-All four xUnit cases passed at setup. They cover instantaneous accelerations only. The worked examples, [console experiments](experiments.md) and [plot checks](plots.md) are separate from the test suite.
+**Why a separate damping test?** In the paper’s §6.3 two-pole example the cart and both poles start at rest, so all damping terms vanish. Pole 1 is upright and pole 2 points horizontally right. With the masses, distances and force above and `g = 9.8` m/s², the local double-precision calculation gave +0.816327 m/s² for the cart and −1.224490 and +29.4 rad/s² for the poles, matching the paper.
