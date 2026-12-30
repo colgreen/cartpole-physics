@@ -2,11 +2,13 @@
 
 ## Review status
 
-Both reviews on 30 December 2026 covered all five [projects](../src/CartPolePhysics.sln). The first started at `26c62d3`. Commit `8015682` records its findings and trials in disposable copies. The agreed fixes were in place by `91ab1c4`, when the second review examined all 33 C# files.
+Both reviews on 30 December 2026 covered all five [projects](../src/CartPolePhysics.sln). All agreed work is complete.
 
-The [rectangle zoom fix](plots.md#rectangle-zoom) and tests for [default hinge damping](#two-pole-damping-tests) and the [precision report](experiments.md#precision-report-tests) completed the agreed work. Colin [deferred changes to CSV export](plots.md#partial-csv-exports). Use a fresh directory and check the exit code before plotting.
+- **First review, `26c62d3` to `91ab1c4`.** Commit `8015682` records the findings and trials in disposable copies. The changes covered [shared outputs](#two-outputs-sharing-a-variable), [cart drag](#two-pole-cart-drag), [input limits](#parameter-and-sampling-limits), [packaging](verification.md#project-settings), [console behaviour](#console-arguments-and-output) and [Table 5 tests](#table-5-tests).
+- **Second review, `91ab1c4` to `0ca4da5`.** The review covered all 33 C# files. It led to the [rectangle zoom fix](plots.md#rectangle-zoom) and tests for [default hinge damping](#two-pole-damping-tests) and the [precision report](experiments.md#precision-report-tests).
+- **Deferred.** Colin [kept the existing CSV exporter](plots.md#partial-csv-exports). Use a fresh directory and check the exit code before plotting.
 
-The [independent checks](verification.md#physics-checks-outside-the-test-suite) found no error in the equations or built-in integrators. See [build and verification](verification.md) for the Windows x64 environment, test counts, console and figure checks, and NuGet settings.
+The [independent checks](verification.md#physics-checks-outside-the-test-suite) found no error in the equations or built-in integrators. See the [Windows results by revision](verification.md#windows-builds-and-tests).
 
 ## Two outputs sharing a variable
 
@@ -23,7 +25,7 @@ eq.CalcAccelerations(state, 1, out double unused, out unused, out double aliased
 
 The [7 December 2026 paper, §5.3 (50)–(51)](map.md#paper-and-review-records) uses the same cart acceleration for both poles. With the library defaults, both poles upright at rest at the origin and +1 N at release, (50) gives a positive cart acceleration. Equation (51) therefore gives a negative angular acceleration for pole 2. Before the fix the local `double` results above were −14.59854 and +21.89781 rad/s² respectively, rounded for display. The sign also reversed with `float`. These are instantaneous checks with no integration step.
 
-The [regression tests](../src/CartPolePhysics.Tests/StateTests.cs) check that the third output is negative and identical across both calls. Both precisions failed before the fix and passed afterwards. With the [alternating-force inputs](physics.md#sharing-the-derivative-calculation), repeat the comparison at the start of each step for two-pole Euler, Heun and RK4. Per precision and runtime, all 6,000 calls with shared outputs differed from the separate outputs before the fix and all matched exactly afterwards.
+The [regression tests](../src/CartPolePhysics.Tests/StateTests.cs) check that the third output is negative and identical across both calls. Both precisions failed before the fix and passed afterwards. With the [alternating-force inputs](physics.md#alternating-force-check), repeat the comparison at the start of each step for two-pole Euler, Heun and RK4. Per precision and runtime, all 6,000 calls with shared outputs differed from the separate outputs before the fix and all matched exactly afterwards.
 
 ## Console arguments and output
 
@@ -35,13 +37,16 @@ Commit `1dce765` gave `--analyse` the same [invariant number formatting](../src/
 
 ## Regression tests
 
-**Table 5.** The [analysis tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs) share the console’s [reference calculation and peak-error measurement](../src/CartPoleConsole/PaperAnalysis.cs). For each method they check the [passing count and adjacent failure](experiments.md#table-5) against the strict 0.01 rad limit using finite, unrounded errors. A separate test checks doubling and bisection using errors exactly at the limit or one representable value below it.
+### Table 5 tests
 
-The tests added in `9e114b4` catch two deliberate changes that passed the original suite. In the first trial, replacing the running maximum with the latest absolute error changed the Heun passing count from 1,053 to 426. With the [Table 4 inputs and §6.2 method](experiments.md#table-5), the latter passes at 15 s but [exceeds the limit earlier](experiments.md#why-the-older-search-differs). Repeating the change with the 1 ms reference made the new test fail at 1,052 Heun steps in Debug and Release. Accepting equality instead failed four search cases in Release.
+The [analysis tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L79-L112) use the console’s [RK4 reference and peak-error measurement](../src/CartPoleConsole/PaperAnalysis.cs#L51-L95) for the six [Table 5 cases](experiments.md#table-5). They check finite, unrounded errors against the strict 0.01 rad limit. A separate test exercises doubling and bisection with errors equal to the limit or one representable value below it.
 
-**Test runtime.** At `31d8232`, a disposable copy of `RunTable5` skipped only `FindPassingStepCount`. It used the [7 December 2026 paper’s §6.2 inputs and published counts](experiments.md#table-5), recomputed the reference and measured peak error at each passing count and its adjacent failure. The report matched the full search.
+The tests added in `9e114b4` caught two deliberate changes that passed the original suite.
 
-Local .NET 10.0.16 medians over three alternating pairs after one warm-up per version, timing the method with output captured in memory, were 61 ms for the six checks versus 804 ms for the full search in Release and 365 ms versus 4,548 ms in Debug. This is why routine tests measure just the six cases. Keep the [full console check](../AGENTS.md#checks-from-the-repository-root) for changes affecting the paper results.
+- Keeping only the latest absolute error changed the Heun passing count from 1,053 to 426. That run [exceeds the limit before 15 s](experiments.md#why-the-older-search-differs). With the 1 ms reference, the new test caught the mistake at 1,052 Heun steps in Debug and Release.
+- Accepting equality failed four search cases in Release.
+
+**Why just six cases?** At `31d8232`, a disposable copy of `RunTable5` skipped only `FindPassingStepCount`. Recomputing the reference and testing the published counts and their neighbours reproduced the full report. With output captured in memory, the six checks took 61 ms versus 804 ms for the search in Release and 365 ms versus 4,548 ms in Debug. These are local .NET 10.0.16 medians over three alternating pairs after one warm-up per version. Run the [full search](../AGENTS.md#checks-from-the-repository-root) for changes affecting paper results.
 
 ### Two-pole cart drag
 
@@ -78,7 +83,7 @@ The original review tested zero mass and zero pivot distance separately on the o
 
 Colin wanted to keep parameter checks out of the simulation loop. The constructors check the inputs once and store them in read-only fields. Callers can pass the same equations instance to several integrators, as [Table 5](../src/CartPoleConsole/PaperAnalysis.cs) does across candidate runs. The existing [state length check](terminology.md#state) still applies to each call to `CalcAccelerations`.
 
-**Local comparison with `07c68e0`.** On Windows x64, load the two Release builds in separate `AssemblyLoadContext` instances and verify their paths. On .NET 10.0.16 and 11.0.1, all 12 state traces matched bit for bit within each runtime from release through every 0.001 s step, both for [zero force through 15 s](terminology.md#state-storage-checks) and [alternating forces through 2 s](physics.md#sharing-the-derivative-calculation). Both [console reports](experiments.md) matched on .NET 10, including the three Table 5 failures adjacent to the passing counts. The six paper CSVs matched the tracked data after normalising line endings.
+**Local comparison with `07c68e0`.** On Windows x64, load the two Release builds in separate `AssemblyLoadContext` instances and verify their paths. On .NET 10.0.16 and 11.0.1, all 12 state traces matched bit for bit within each runtime from release through every 0.001 s step, both for [zero force through 15 s](terminology.md#zero-force-comparison) and [alternating forces through 2 s](physics.md#alternating-force-check). Both [console reports](experiments.md) matched on .NET 10, including the three Table 5 failures adjacent to the passing counts. The six paper CSVs matched the tracked data after normalising line endings.
 
 **Cost per step.** With `DOTNET_TieredCompilation=0`, the optimised x64 listings for `Update`, `CalcDerivative`, `CalcAccelerations` and the calling loops matched on each runtime after normalising addresses and the metadata token for the string `state` in the exception path. The new checks only appear at construction.
 

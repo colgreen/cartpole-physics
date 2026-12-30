@@ -2,7 +2,7 @@
 
 ## Equations of motion
 
-[Paper §5](map.md#paper-and-review-records) assumes a cart moving horizontally at fixed height. Each slender uniform rod hinges directly on the cart at one end. The hinges can have different fixed offsets but share the cart’s acceleration. The library implements the one- and two-pole cases of the paper’s general model.
+[§5 of the 7 December 2026 paper](map.md#paper-and-review-records) assumes a cart moving horizontally at fixed height. Each slender uniform rod hinges directly on the cart at one end. The hinges can have different fixed offsets but share the cart’s acceleration.
 
 | Paper | Equations | State read by `CalcAccelerations` |
 | --- | --- | --- |
@@ -15,13 +15,15 @@
 - **Evaluation order.** Solving for cart acceleration first avoids dividing by the cosine of a pole angle, which vanishes at horizontal release. The denominator is at least the cart mass plus a quarter of the combined pole mass. [Constructors check](code-review.md#mass-and-distance-checks) for finite, positive masses and pivot distances.
 - **Damping.** Linear damping is smooth through rest and can be evaluated from each trial state's velocities. With clockwise-positive angular velocity and anticlockwise-positive moments, the paper writes the opposing moment as `b_p × angular velocity`. It enters (49) and (51) with a minus sign. Each hinge also contributes to cart acceleration. Coefficients are assumed nonnegative.
 
-The [Table 4 parameters](experiments.md#common-inputs) are the defaults for the cart and first pole in both models. Both hinges default to 0.001 N m s/rad. Colin found poles of similar length harder to balance, so in `0b89f69` he shortened the second rod from 0.8 to 0.1 m (`r2 = 0.05` m) and cut its mass from 0.08 to 0.01 kg.
+**Defaults.** Both models use the [Table 4 physical parameters](experiments.md#common-inputs) for the cart and first pole. Both hinges use 0.001 N m s/rad. Colin found poles of similar length harder to balance, so in `0b89f69` he shortened the second rod from 0.8 to 0.1 m (`r2 = 0.05` m) and reduced its mass from 0.08 to 0.01 kg.
 
 As in §5.1, cart mass includes any wheels and the equations neglect their rotational inertia. The library assumes the cart stays on the track. It omits the contact checks in §§3.7.1 and 3.8 and does not model collisions.
 
 ## One update
 
-For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the second angular velocity and acceleration for two poles. Each `Update(f)` takes the [live state span](terminology.md#state) once and advances it by one fixed `Tau` with the same force at every stage. In §6.3 a controller updating every 20 ms can take two 10 ms steps per command. Keep the command times fixed when refining the step. Replay the same commands to compare identical inputs.
+For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the second angular velocity and acceleration for two poles. Each `Update(f)` takes the [live state span](terminology.md#state) once and advances it by one fixed `Tau`.
+
+**Force timing.** The library implements the held-command case of §6.3. Every stage, including the endpoint trial, uses the same force. A new command first applies on the next call. To compare timesteps with identical inputs, replay the same commands at the same times. For a 20 ms controller interval, use each force for two 10 ms steps when halving the step.
 
 | Method | Calculation from the saved state | Implementation for both precisions |
 | --- | --- | --- |
@@ -37,9 +39,19 @@ The RK subclasses override `Update` and reuse private stage arrays. Both models 
 
 Heun and RK4 call `CalcDerivative` once per stage. It fills the derivative array in state order, keeping one mapping per model. Euler uses the accelerations directly. [`ElementwiseMath.MultiplyAdd<T>`](../src/CartPolePhysics/ElementwiseMath.cs) checks for equal span lengths and forms trial states with `T.FusedMultiplyAdd`.
 
-**Alternating-force check.** To compare [`a3cf0a2` with `57be734`](map.md#earlier-commit-references) for [§5 (48)–(51) and §6.3](map.md#paper-and-review-records), use the [Table 4 parameters](experiments.md#common-inputs) and add a second pole of mass 0.2 kg, `r2 = 0.25` m and damping 0.004 N m s/rad where applicable. Start at `[0.125, 0.25, 0.75, 0.5]`, appending `[−0.25, −0.5]` for two poles in [state order and units](terminology.md#state). Alternate +1 and −0.75 N every 20 steps. All 12 combinations of pole count, method and precision kept the caller’s array and matched the original state bit for bit at release and after each of 2,000 steps of 0.001 s.
+#### Alternating force check
 
-**Allocation check.** On Windows x64 with .NET 10.0.16 in Release, `GC.GetAllocatedBytesForCurrentThread()` showed no managed allocation during any of the 12 update loops. Use default parameters, the first pole horizontal to the right, the second down if present, release from rest, zero force and 15,000 steps of 0.001 s. Warm up each instance with one run, reset the array and measure the next run. The timing trials at `d1492e3` varied with warm-up and .NET tiered compilation. They established no consistent speed advantage for sharing the derivative calculation.
+Several [independent checks](verification.md#physics-checks-outside-the-test-suite) reuse these inputs for [§5 (48)–(51) and §6.3](map.md#paper-and-review-records).
+
+- Use the [Table 4 physical parameters](experiments.md#common-inputs). For two poles add a 0.2 kg rod with `r2 = 0.25` m and damping 0.004 N m s/rad.
+- Start at `[0.125, 0.25, 0.75, 0.5]`, appending `[−0.25, −0.5]` for two poles in [state order and units](terminology.md#state).
+- Run 2,000 steps of 0.001 s. Apply +1 N for the first 20 steps, then −0.75 N for 20 steps. Repeat this cycle through 2 s.
+
+Comparing [`a3cf0a2` with `57be734`](map.md#earlier-commit-references), all 12 combinations of pole count, method and precision kept the caller’s array and matched the original state bit for bit at release and every step end.
+
+#### Allocation check
+
+With the [zero-force inputs](terminology.md#zero-force-comparison), warm up each instance for 15,000 steps, reset the array and measure the next run. On Windows x64 with .NET 10.0.16 in Release, `GC.GetAllocatedBytesForCurrentThread()` showed no managed allocation during any of the 12 update loops. Timings at `d1492e3` varied with warm-up and .NET tiered compilation. They showed no consistent speed advantage for sharing the derivative calculation.
 
 ### Generic maths for float and double
 
@@ -57,7 +69,7 @@ T threeQuarters = three / four;
 
 **Local checks.** On Windows x64 with .NET 10.0.16 in Release, the generic implementation reproduced both [console reports](experiments.md) from `57be734` in full.
 
-- **Sine and cosine.** Each model calls `T.SinCos` once per angle in radians. Replacing the separate calls in `0c0fa46` preserved the order of subsequent operations. All 12 [state traces](#sharing-the-derivative-calculation) matched bit for bit. Both [console reports](experiments.md) and all six [CSVs](plots.md#reproduce-the-figures) were unchanged. Earlier timings showed no consistent speed advantage.
+- **Sine and cosine.** Each model calls `T.SinCos` once per angle in radians. Replacing the separate calls in `0c0fa46` preserved the order of subsequent operations. All 12 [state traces](#alternating-force-check) matched bit for bit. Both [console reports](experiments.md) and all six [CSVs](plots.md#reproduce-the-figures) were unchanged. Earlier timings showed no consistent speed advantage.
 - **Generated code.** With `DOTNET_JitDisasm=CalcAccelerations` and `DOTNET_TieredCompilation=0`, both models and precisions used 3, 4 and 0.75 directly. With tiering enabled, Tier 0 called `CreateChecked`. Warmed Tier 1 single-pole code used the same constants as `static readonly T` fields, with different registers and instruction order. Three timing runs showed no consistent advantage for fields. In a separate trial at `57be734`, `MultiplyAdd<T>` matched the original overloads instruction for instruction with tiering off.
 - **Precomputation.** A single-pole prototype used static fields and computed `three / (four * r)` once in the constructor, saving one division per call. It passed the 13 original tests and reproduced the traces, reports and CSVs exactly. With the [§6.3 damping inputs](#worked-checks) at `r` = 0.5, 0.25, 0.3 and 0.05 m, both instantaneous accelerations matched bit for bit in each precision. The library keeps the coefficient visible in the equations.
 

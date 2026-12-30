@@ -1,6 +1,6 @@
 # Reproducing the paper’s numerical results
 
-Use the [console commands](../AGENTS.md#checks-from-the-repository-root) from the repository root. [Program.Main](../src/CartPoleConsole/Program.cs) calls [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs), which calculates fresh trajectories in memory and [prints invariant numbers](code-review.md#console-arguments-and-output). The [figure CSVs](plots.md#reproduce-the-figures) are independent.
+Use the [console commands](../AGENTS.md#checks-from-the-repository-root) from the repository root. Check the [paper revision and Table 5 caption](map.md#paper-and-review-records) before comparing counts. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) calculates fresh trajectories in memory and [prints invariant numbers](code-review.md#console-arguments-and-output). Neither command reads the [figure CSVs](plots.md#reproduce-the-figures).
 
 | Report | Comparison | Times checked |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Both searches require an absolute error strictly below 0.01 rad. The precision c
 
 ## Common inputs
 
-For [§6.2, Table 4](map.md#paper-and-review-records), start at `[0, 0, π/2, 0]` (at rest, pole pointing right) and apply zero force for 15 s. Use a 1 kg cart, a 0.1 kg rod of length 1 m, `r = 0.5` m, `g = 9.8` m/s², `b_c = 0.1` N s/m and `b_p = 0.001` N m s/rad.
+For [§6.2, Table 4 of the 7 December 2026 paper](map.md#paper-and-review-records), use a 1 kg cart, a 0.1 kg rod of length 1 m, `r = 0.5` m, `g = 9.8` m/s², `b_c = 0.1` N s/m and `b_p = 0.001` N m s/rad. Start at [`[0, 0, π/2, 0]`](terminology.md#state) (at rest, pole pointing right) and apply zero force for 15 s.
 
 [Table5Experiment](../src/CartPoleConsole/PaperAnalysis.cs) fixes all six physical parameters explicitly. CSV generation and the older endpoint search use the [single-pole defaults](../src/CartPolePhysics/SinglePole/CartSinglePoleEquations.cs) with `T = double`. The precision comparison uses those same defaults with both `float` and `double`.
 
@@ -25,21 +25,23 @@ The [README command](../README.md#reproduce-table-5) reproduces the [7 December 
 3. Take the largest absolute difference in [unwrapped angles](terminology.md#state) over those step ends. A pass requires **strictly less than 0.01 rad**. Compare before rounding.
 4. `FindPassingStepCount` doubles the count from 2 until a trial passes, then bisects the bracket until the passing and failing counts are adjacent.
 
-These are local Release measurements in radians, rounded for display. Running `--table5` at `0ca4da5` on Windows x64 with .NET 10.0.16 reproduced the six errors recorded at `2dce084` and `e7a3045` to the digits shown. The paper gives the passing errors and identifies the adjacent failing counts.
+These local `--table5` results at `0ca4da5` (Windows x64, Release, .NET 10.0.16) reproduce the six peak errors recorded at `2dce084` and [`e7a3045`](map.md#earlier-commit-references) to the digits shown. The paper gives the passing errors and identifies the adjacent failing counts.
 
-| Method | Passing N | Maximum at N | Failing N−1 | Maximum at N−1 |
+| Method | Passing N | Peak at N (rad) | Failing N−1 | Peak at N−1 (rad) |
 | --- | ---: | ---: | ---: | ---: |
 | RK4 | 168 | 0.00969372966 | 167 | 0.01000994175 |
 | RK2 (Heun) | 1,053 | 0.00999880005 | 1,052 | 0.01001151334 |
 | Euler | 1,203,384 | 0.00999999646 | 1,203,383 | 0.01000000478 |
 
-The [Table 5 tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs) build the same RK4 reference as the console and measure these six cases directly. They check the strict threshold on unrounded errors. Separate tests use an inexpensive function to check the search at the threshold. Run `--table5` for the [full numerical search](code-review.md#regression-tests).
+The [regression tests](code-review.md#table-5-tests) measure these six cases directly. Run `--table5` for the full search. Check both sides of the threshold before rounding, especially for Euler.
+
+**Peak times.** A local check at `98794c2` in the same environment using the [1 ms RK4 CSV](../r-ggplot2/theta-RK4-tau0_001.csv) reproduced all six errors. The Euler and RK4 errors peaked at 15 s. The [Heun](../src/CartPolePhysics/SinglePole/CartSinglePolePhysicsRK2.cs) errors peaked at step 997 of 1,053 and step 996 of 1,052 (about 14.202 s in each run). Both Heun runs were inside the limit at 15 s.
 
 The search skips many counts, so the adjacent failures alone cannot rule out a smaller passing count. Other state variables, intermediate times and controlled runs need their own checks.
 
 ### Reference check
 
-**Reviewed 30 December 2026.** Floating-point rounding can account for the last digit of the RK4 reference comparison. Both evaluation orders below preserved all three Table 5 passes and their adjacent failures at the strict 0.01 rad threshold. Future reviews can reuse this finding unless the results change materially or new evidence emerges about the original calculation.
+**Reviewed 30 December 2026.** Floating-point rounding can account for the last digit of the RK4 reference comparison. Both evaluation orders below preserved all three Table 5 passes and their adjacent failures at the strict 0.01 rad threshold. Revisit this if the results change materially or new evidence emerges about the original calculation.
 
 For the [Table 4 inputs](#common-inputs), compare each 1 ms [double-precision RK4](../src/CartPolePhysics/SinglePole/CartSinglePolePhysicsRK4.cs) update with 200 successive 5 µs updates. Take the largest absolute difference in unwrapped pole angle at the 15,001 shared times from release through 15 s. This check leaves interpolation error between grid points unmeasured.
 
@@ -67,15 +69,19 @@ The second part of `--analyse` runs each [single-pole method](../src/CartPolePhy
 | Heun | 1.04e−5 | +4.14e−6 |
 | RK4 | 4.12e−5 | +3.50e−5 |
 
-This compares arithmetic precision for a fixed method and step. The difference can be small even when both runs share substantial integration error.
+This compares arithmetic precision for a fixed method and step. Both runs can share substantial integration error even when they agree closely.
+
+### Earlier Euler precision check
+
+The [6 December 2026 website review](https://github.com/colgreen/sharpneat-web/blob/1fb73f1fd0018fe4d46420f8ec50c5949f2e4e46/memory/plans/cart-pole-top-down-review-2026-12-06.md?plain=1#L19-L27) reports a separate .NET Framework check of §6.4 using `(float)Math.Sin`. It gives an Euler peak of 7.052e−5 rad and a final single-minus-double difference of −5.901e−5 rad.
+
+In a local [repeat of §6.4](#precision-comparison) on Windows x64 (.NET 10.0.16, Release), replacing `MathF.Sin` with `(float)Math.Sin` in a copy of [`33e1f7d`](map.md#paper-and-review-records) left all 15,001 Euler angle samples unchanged. Replacing cosine as well gave the same result. The archived check does not give enough implementation detail to isolate the cause. The [current equations](../src/CartPolePhysics/SinglePole/CartSinglePoleEquations.cs) use `T.SinCos`.
 
 ### Precision report tests
 
 The [formatting test](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L13-L36) supplies the signed difference itself. At `91ab1c4`, reversing the subtraction in `PrintPrecisionComparison` passed all 109 Release tests while reversing all three signs in `--analyse`. A trial caught this by running the whole report through [RunConsole](../src/CartPolePhysics.Tests/ConsoleArgumentTests.cs#L72-L92) and comparing it with separate simulations.
 
-**Regression tests added in `0ca4da5`.** [MeasurePrecisionDifference](../src/CartPoleConsole/PaperAnalysis.cs#L176-L205) now returns both values to the caller. The [three tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L38-L77) call it directly to avoid running the [older endpoint search](#why-the-older-search-differs). For each of Euler, Heun and RK4, they run the named integrator separately through the [single-pole recorder](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) in each precision.
-
-The tests pair samples by step index. On the same machine and runtime both columns above matched the separate runs exactly before rounding.
+The [three tests added in `0ca4da5`](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L38-L77) call `MeasurePrecisionDifference` directly to avoid the [endpoint search](#why-the-older-search-differs). They pair [recorder samples](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) by step index from separate runs of the named method in each precision. Both columns matched exactly before rounding on the same machine and runtime.
 
 All three tests failed in each of two Release copies. One reversed the subtraction. The other replaced the running maximum with the final absolute difference.
 
