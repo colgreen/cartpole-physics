@@ -33,16 +33,17 @@ public class GraphScaleTests
         var graph = Assert.Single(form.Controls.OfType<ZedGraphControl>());
         var curves = graph.MasterPane.PaneList.SelectMany(pane => pane.CurveList)
             .ToDictionary(curve => curve.Label.Text);
-        var physics = new CartDoublePolePhysicsRK2<double>(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
+        double[] state = [0, 0, Math.PI / 2, 0, Math.PI, 0];
+        var physics = new CartDoublePolePhysicsRK2<double>(0.01, state);
         for(int i=0; i <= 1500; i++)
         {
             if(i > 0)
                 physics.Update(0.0);
 
-            Assert.Equal(physics.State[0], curves["Cart position"][i].Y);
-            Assert.Equal(physics.State[1], curves["Cart velocity"][i].Y);
-            Assert.Equal(physics.State[2], curves["Pole 1 angle"][i].Y);
-            Assert.Equal(physics.State[4], curves["Pole 2 angle"][i].Y);
+            Assert.Equal(state[0], curves["Cart position"][i].Y);
+            Assert.Equal(state[1], curves["Cart velocity"][i].Y);
+            Assert.Equal(state[2], curves["Pole 1 angle"][i].Y);
+            Assert.Equal(state[4], curves["Pole 2 angle"][i].Y);
         }
     }
 

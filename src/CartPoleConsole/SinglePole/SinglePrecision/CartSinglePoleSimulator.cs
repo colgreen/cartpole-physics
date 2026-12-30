@@ -61,10 +61,11 @@ namespace CartPoleConsole.SinglePole.SinglePrecision
 
         private void RecordState(int timestep, float t)
         {
+            var state = _cartPolePhysics.State;
             _t_series[timestep] = t;
-            _x_series[timestep] = _cartPolePhysics.State[0];
-            _xv_series[timestep] = _cartPolePhysics.State[1];
-            _theta_series[timestep] = _cartPolePhysics.State[2];
+            _x_series[timestep] = state[0];
+            _xv_series[timestep] = state[1];
+            _theta_series[timestep] = state[2];
         }
     }
 }

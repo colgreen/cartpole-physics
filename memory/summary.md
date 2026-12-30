@@ -2,11 +2,13 @@
 
 This repository accompanies Colin D. Green’s [Equations of Motion for the Cart and Pole Control Task](https://sharpneat.sourceforge.io/research/cart-pole/cart-pole-equations.html). The C# library advances a cart with one or two independently hinged poles under a horizontal force supplied by the caller. The examples study free motion and numerical error.
 
-The [map](map.md) connects the paper, code, tests and data. Start with [terminology and units](terminology.md) when reading the equations or passing a state array.
+The [map](map.md) connects the paper, code, tests and data. Start with [terminology and units](terminology.md) when reading the equations or supplying a state.
 
 ## Current position
 
-Four proposals remain open for review in the [code improvements plan](plans/code-improvements.md). The first open question is whether to reject oversized state arrays at construction.
+Simplifying console CSV generation is the only remaining [code improvement proposal](plans/code-improvements.md). Both models expose [writable state properties](terminology.md#state). [JIT and timing checks](terminology.md#cost-of-named-access) found no consistent slowdown in `Update`. The paper analysis keeps a live span for repeated reads. All five projects enable [nullable reference types](map.md#nullable-reference-types).
+
+**State API change.** Integrators accept [`Memory<T>` slices](terminology.md#state) and expose a live, writable `Span<T>`. Constructors and `CalcAccelerations` require exactly four or six elements. See the [migration notes](../README.md#cartpolephysics) and the [x64 cost of inlining](terminology.md#what-changed-in-the-generated-x64).
 
 The [WinForms graph](plots.md#winforms-graph) work is complete. The app shows both pole angles, cart position and cart velocity on three aligned panels from release through 15 s. The paper figures use the separate console and R workflow.
 
@@ -15,4 +17,4 @@ The [WinForms graph](plots.md#winforms-graph) work is complete. The app shows bo
 - **Use `--table5` for the [7 December 2026 paper](map.md#paper-and-review-records).** It checks every step end and finds 1,053 Heun steps. The [older search in `--analyse`](experiments.md#why-the-older-search-differs) checks only the final angle and accepts 426.
 - **Timestep choice matters.** With damping and no applied force, Euler at the default 0.01 s step added 0.43918 J over 15 s in the Table 4 experiment. For routine use the paper recommends Heun or RK4 and a [check at a smaller step](experiments.md#energy-in-figure-5).
 
-On 30 December 2026 the [Windows Release build](../AGENTS.md#checks-from-the-repository-root) succeeded and all 51 tests passed, including [the integrators, default timestep and hinge damping](physics.md#what-the-tests-establish), [sampling and the Windows display](plots.md#winforms-graph). All 12 [state traces](physics.md#sharing-the-derivative-calculation) matched the original library bit for bit. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). All six CSVs matched the tracked data. Both [paper figures](plots.md#reproduce-the-figures) matched the tracked PNGs in filename and content.
+On 30 December 2026 the [Windows Release build](../AGENTS.md#checks-from-the-repository-root) succeeded and all 64 tests passed, including [the integrators, default timestep and hinge damping](physics.md#what-the-tests-establish), [sampling and the Windows display](plots.md#winforms-graph). All 12 [state traces](terminology.md#cost-of-named-access) matched `c204287` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). All six CSVs matched the tracked data. Both [paper figures](plots.md#reproduce-the-figures) matched the tracked PNGs in filename and content.

@@ -2,12 +2,13 @@
 
 The [summary](summary.md) gives the current position. See [AGENTS.md](../AGENTS.md#checks-from-the-repository-root) for checks on the [library, console, tests and Windows app](../src/CartPolePhysics.sln).
 
-The [code improvements plan](plans/code-improvements.md) lists the remaining proposals following the generic maths refactor.
+The [code improvements plan](plans/code-improvements.md) has one remaining proposal to simplify console CSV generation.
 
 | Subject | Start here | Evidence in this checkout |
 | --- | --- | --- |
 | Choosing a model and precision | [API migration](../README.md#cartpolephysics) and [generic maths](physics.md#generic-maths-for-float-and-double) | [One pole](../src/CartPolePhysics/SinglePole/) and [two poles](../src/CartPolePhysics/DoublePole/) |
-| Array layout, signs, units, rods and hinges | [Terminology](terminology.md) | [Single-pole state](../src/CartPolePhysics/SinglePole/CartSinglePolePhysics.cs) and [two-pole state](../src/CartPolePhysics/DoublePole/CartDoublePolePhysics.cs) |
+| Named state properties, indices, signs and units | [State layout](terminology.md#state), [rods and hinges](terminology.md#inputs-and-parameters) and [cost of named access](terminology.md#cost-of-named-access) | [Single-pole state](../src/CartPolePhysics/SinglePole/CartSinglePolePhysics.cs), [two-pole state](../src/CartPolePhysics/DoublePole/CartDoublePolePhysics.cs) and [property tests](../src/CartPolePhysics.Tests/StateTests.cs) |
+| Sharing state storage and validating its length | [State slices](terminology.md#state), [API migration](../README.md#cartpolephysics) and [x64 inlining](terminology.md#what-changed-in-the-generated-x64) | [Length check](../src/CartPolePhysics/StateValidation.cs), [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) and [updates in a slice](../src/CartPolePhysics.Tests/IntegratorTests.cs) |
 | How a force changes the state | [Equations](physics.md#equations-of-motion), [integration](physics.md#one-update) and [worked checks](physics.md#worked-checks) | [SinglePole](../src/CartPolePhysics/SinglePole/) and [DoublePole](../src/CartPolePhysics/DoublePole/) in both precisions, [default timestep tests](../src/CartPolePhysics.Tests/DoublePoleTimestepTests.cs) |
 | Checking changes to the integrators | [Independent test cases](physics.md#independent-checks-for-the-integrators), [energy conservation](experiments.md#energy-conservation-without-damping) and [shared derivative calculations](physics.md#sharing-the-derivative-calculation) | [Integrator tests](../src/CartPolePhysics.Tests/IntegratorTests.cs), [RK4 stage order](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) and [fused multiply-add](../src/CartPolePhysics/ElementwiseMath.cs) |
 | Cart and hinge damping | [Worked example](physics.md#worked-checks) and [unequal hinges](physics.md#what-the-tests-establish) | [One-pole tests](../src/CartPolePhysics.Tests/SinglePoleDampingTests.cs) and [two-pole tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) |
@@ -17,7 +18,11 @@ The [code improvements plan](plans/code-improvements.md) lists the remaining pro
 
 The [library project](../src/CartPolePhysics/CartPolePhysics.csproj) leaves XML documentation generation off by default. To check the API comments, run `dotnet build src/CartPolePhysics -c Release -p:GenerateDocumentationFile=true -warnaserror`. An unclosed tag can cause the compiler to omit a method's entire description from the XML file.
 
-At `d1492e3` a Windows Release rebuild of the whole solution with `-t:Rebuild -p:Nullable=enable` produced no warnings using SDK 11.0.101 targeting .NET 10. The project files still leave nullable checking off. Compiler checks alone cannot enforce the [array contract](terminology.md#state) at runtime.
+## Nullable reference types
+
+All five [solution](../src/CartPolePhysics.sln) projects set `<Nullable>enable</Nullable>` in Debug and Release. Callers can still pass null at runtime. The [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) cover both null equations and null arrays converted to [empty state memory](terminology.md#state).
+
+At `c204287` on 30 December 2026 the Windows Release rebuild (`dotnet build src/CartPolePhysics.sln -c Release -t:Rebuild -warnaserror`) produced no warnings with SDK 11.0.101 targeting .NET 10. All 57 physics and sampler tests and 5 WinForms tests passed.
 
 ## Paper and review records
 

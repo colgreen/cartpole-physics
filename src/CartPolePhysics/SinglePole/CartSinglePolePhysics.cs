@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System;
 using System.Numerics;
 
 namespace CartPolePhysics.SinglePole;
@@ -10,8 +10,10 @@ namespace CartPolePhysics.SinglePole;
 public class CartSinglePolePhysics<T>
     where T : IFloatingPointIeee754<T>
 {
-    private protected const int StateSize = 4;
+    internal const int StateSize = 4;
     private protected static T DefaultTau => T.CreateChecked(0.01);
+
+    readonly Memory<T> _state;
 
     /// <summary>
     /// The timestep in seconds.
@@ -19,17 +21,12 @@ public class CartSinglePolePhysics<T>
     protected readonly T _tau;
 
     /// <summary>
-    /// The backing array for <see cref="State"/>.
-    /// </summary>
-    protected T[] _state;
-
-    /// <summary>
     /// The equations of motion and physical parameters.
     /// </summary>
     protected readonly CartSinglePoleEquations<T> _equations;
 
     /// <summary>
-    /// Gets the four-element state array that <see cref="Update"/> modifies in place.
+    /// Gets the four-element writable span that <see cref="Update"/> modifies in place.
     /// </summary>
     /// <remarks>
     /// <code>
@@ -40,10 +37,46 @@ public class CartSinglePolePhysics<T>
     /// </code>
     /// <para>Cart position and velocity are positive to the right. The angle is measured
     /// from upright. Angle and angular velocity are positive clockwise.</para>
-    /// <para>If you supplied an array to the constructor, this is the same array.
-    /// Copy it to preserve a snapshot.</para>
+    /// <para>The span refers to the memory supplied at construction. Keep that memory
+    /// valid while in use. Call <c>State.ToArray()</c> to take a snapshot.</para>
     /// </remarks>
-    public T[] State => _state;
+    public Span<T> State => _state.Span;
+
+    /// <summary>
+    /// Gets or sets the cart position in metres, positive to the right.
+    /// </summary>
+    public T CartPosition
+    {
+        get => State[0];
+        set => State[0] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the cart velocity in m/s, positive to the right.
+    /// </summary>
+    public T CartVelocity
+    {
+        get => State[1];
+        set => State[1] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the pole's unwrapped angle in radians, measured clockwise from upright.
+    /// </summary>
+    public T PoleAngle
+    {
+        get => State[2];
+        set => State[2] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the pole's angular velocity in rad/s, positive clockwise.
+    /// </summary>
+    public T PoleAngularVelocity
+    {
+        get => State[3];
+        set => State[3] = value;
+    }
 
     /// <summary>
     /// Gets the timestep in seconds.
@@ -68,8 +101,9 @@ public class CartSinglePolePhysics<T>
     /// <summary>
     /// Starts from the supplied state with the default timestep of 0.01 s.
     /// </summary>
-    /// <param name="state">The four-element array to update in place.</param>
-    public CartSinglePolePhysics(T[] state)
+    /// <param name="state">The four elements to update in place.</param>
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly four elements.</exception>
+    public CartSinglePolePhysics(Memory<T> state)
         : this(DefaultTau, state)
     {}
 
@@ -77,8 +111,9 @@ public class CartSinglePolePhysics<T>
     /// Starts from the supplied state with the default physical parameters.
     /// </summary>
     /// <param name="tau">Timestep in seconds.</param>
-    /// <param name="state">The four-element array to update in place.</param>
-    public CartSinglePolePhysics(T tau, T[] state)
+    /// <param name="state">The four elements to update in place.</param>
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly four elements.</exception>
+    public CartSinglePolePhysics(T tau, Memory<T> state)
         : this(tau, state, new CartSinglePoleEquations<T>())
     {}
 
@@ -86,11 +121,15 @@ public class CartSinglePolePhysics<T>
     /// Starts from the supplied state with the specified physical parameters.
     /// </summary>
     /// <param name="tau">Timestep in seconds.</param>
-    /// <param name="state">The four-element array to update in place.</param>
+    /// <param name="state">The four elements to update in place.</param>
     /// <param name="equations">Equations of motion and physical parameters.</param>
-    public CartSinglePolePhysics(T tau, T[] state, CartSinglePoleEquations<T> equations)
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly four elements.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="equations"/> is null.</exception>
+    public CartSinglePolePhysics(T tau, Memory<T> state, CartSinglePoleEquations<T> equations)
     {
-        Debug.Assert(state.Length == StateSize);
+        StateValidation.CheckLength(state.Length, StateSize, nameof(state));
+        ArgumentNullException.ThrowIfNull(equations);
+
         _tau = tau;
         _state = state;
         _equations = equations;
@@ -102,13 +141,14 @@ public class CartSinglePolePhysics<T>
     /// <param name="f">Force on the cart (N), positive to the right.</param>
     public virtual void Update(T f)
     {
-        _equations.CalcAccelerations(_state, f, out T xa, out T thetaa);
+        Span<T> state = State;
+        _equations.CalcAccelerations(state, f, out T xa, out T thetaa);
 
         // Euler uses the velocities at the start of the step.
-        _state[0] = T.FusedMultiplyAdd(_state[1], _tau, _state[0]);
-        _state[2] = T.FusedMultiplyAdd(_state[3], _tau, _state[2]);
+        state[0] = T.FusedMultiplyAdd(state[1], _tau, state[0]);
+        state[2] = T.FusedMultiplyAdd(state[3], _tau, state[2]);
 
-        _state[1] = T.FusedMultiplyAdd(xa, _tau, _state[1]);
-        _state[3] = T.FusedMultiplyAdd(thetaa, _tau, _state[3]);
+        state[1] = T.FusedMultiplyAdd(xa, _tau, state[1]);
+        state[3] = T.FusedMultiplyAdd(thetaa, _tau, state[3]);
     }
 }

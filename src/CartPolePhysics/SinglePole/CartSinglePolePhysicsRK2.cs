@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using static CartPolePhysics.ElementwiseMath;
 
@@ -25,18 +26,18 @@ public sealed class CartSinglePolePhysicsRK2<T> : CartSinglePolePhysics<T>
         : base(tau)
     {}
 
-    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T[])"/>
-    public CartSinglePolePhysicsRK2(T[] state)
+    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(Memory{T})"/>
+    public CartSinglePolePhysicsRK2(Memory<T> state)
         : base(state)
     {}
 
-    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, T[])"/>
-    public CartSinglePolePhysicsRK2(T tau, T[] state)
+    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, Memory{T})"/>
+    public CartSinglePolePhysicsRK2(T tau, Memory<T> state)
         : base(tau, state)
     {}
 
-    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, T[], CartSinglePoleEquations{T})"/>
-    public CartSinglePolePhysicsRK2(T tau, T[] state, CartSinglePoleEquations<T> equations)
+    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, Memory{T}, CartSinglePoleEquations{T})"/>
+    public CartSinglePolePhysicsRK2(T tau, Memory<T> state, CartSinglePoleEquations<T> equations)
         : base(tau, state, equations)
     {}
 
@@ -47,13 +48,14 @@ public sealed class CartSinglePolePhysicsRK2<T> : CartSinglePolePhysics<T>
     /// </remarks>
     public override void Update(T f)
     {
-        _equations.CalcDerivative(_state, f, _k1);
+        Span<T> state = State;
+        _equations.CalcDerivative(state, f, _k1);
 
-        MultiplyAdd(_s2, _state, _k1, _tau);
+        MultiplyAdd(_s2, state, _k1, _tau);
         _equations.CalcDerivative(_s2, f, _k2);
 
         T half = T.CreateChecked(0.5);
         for(int i=0; i < StateSize; i++)
-            _state[i] += (_k1[i] + _k2[i]) * _tau * half;
+            state[i] += (_k1[i] + _k2[i]) * _tau * half;
     }
 }

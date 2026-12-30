@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace CartPolePhysics.SinglePole;
 
@@ -57,12 +58,16 @@ public class CartSinglePoleEquations<T>
     /// <param name="f">Horizontal force on the cart (N), positive to the right.</param>
     /// <param name="xa">Cart acceleration (m/s²), positive to the right.</param>
     /// <param name="thetaa">Pole angular acceleration (rad/s²), positive clockwise.</param>
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly four elements.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void CalcAccelerations(
         ReadOnlySpan<T> state,
         T f,
         out T xa,
         out T thetaa)
     {
+        StateValidation.CheckLength(state.Length, CartSinglePolePhysics<T>.StateSize, nameof(state));
+
         T xv = state[1];
         T theta = state[2];
         T thetav = state[3];

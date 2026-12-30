@@ -20,16 +20,17 @@ public class GraphSimulationTests
         Assert.Equal(Math.PI / 2 + 0.000735, samples[1].Theta1, 1e-12);
         Assert.Equal(15.0, samples[^1].Time);
 
-        var physics = new CartDoublePolePhysicsRK2<double>(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
+        double[] state = [0, 0, Math.PI / 2, 0, Math.PI, 0];
+        var physics = new CartDoublePolePhysicsRK2<double>(0.01, state);
         for(int step=1; step <= 1500; step++)
         {
             physics.Update(0.0);
             GraphSample sample = samples[step];
             Assert.Equal(step / 100.0, sample.Time, 1e-12);
-            Assert.Equal(physics.State[0], sample.X);
-            Assert.Equal(physics.State[1], sample.Xv);
-            Assert.Equal(physics.State[2], sample.Theta1);
-            Assert.Equal(physics.State[4], sample.Theta2);
+            Assert.Equal(state[0], sample.X);
+            Assert.Equal(state[1], sample.Xv);
+            Assert.Equal(state[2], sample.Theta1);
+            Assert.Equal(state[4], sample.Theta2);
         }
     }
 }

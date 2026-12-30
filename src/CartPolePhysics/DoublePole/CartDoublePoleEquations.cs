@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace CartPolePhysics.DoublePole;
 
@@ -79,6 +80,8 @@ public class CartDoublePoleEquations<T>
     /// <param name="xa">Cart acceleration (m/s²), positive to the right.</param>
     /// <param name="thetaa1">Pole 1 angular acceleration (rad/s²), positive clockwise.</param>
     /// <param name="thetaa2">Pole 2 angular acceleration (rad/s²), positive clockwise.</param>
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly six elements.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void CalcAccelerations(
         ReadOnlySpan<T> state,
         T f,
@@ -86,6 +89,8 @@ public class CartDoublePoleEquations<T>
         out T thetaa1,
         out T thetaa2)
     {
+        StateValidation.CheckLength(state.Length, CartDoublePolePhysics<T>.StateSize, nameof(state));
+
         T xv = state[1];
         T theta = state[2];
         T thetav = state[3];

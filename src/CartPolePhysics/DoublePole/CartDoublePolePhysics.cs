@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System;
 using System.Numerics;
 
 namespace CartPolePhysics.DoublePole;
@@ -10,8 +10,10 @@ namespace CartPolePhysics.DoublePole;
 public class CartDoublePolePhysics<T>
     where T : IFloatingPointIeee754<T>
 {
-    private protected const int StateSize = 6;
+    internal const int StateSize = 6;
     private protected static T DefaultTau => T.CreateChecked(0.01);
+
+    readonly Memory<T> _state;
 
     /// <summary>
     /// The timestep in seconds.
@@ -19,17 +21,12 @@ public class CartDoublePolePhysics<T>
     protected readonly T _tau;
 
     /// <summary>
-    /// The backing array for <see cref="State"/>.
-    /// </summary>
-    protected T[] _state;
-
-    /// <summary>
     /// The equations of motion and physical parameters.
     /// </summary>
     protected readonly CartDoublePoleEquations<T> _equations;
 
     /// <summary>
-    /// Gets the six-element state array that <see cref="Update"/> modifies in place.
+    /// Gets the six-element writable span that <see cref="Update"/> modifies in place.
     /// </summary>
     /// <remarks>
     /// <code>
@@ -42,10 +39,64 @@ public class CartDoublePolePhysics<T>
     /// </code>
     /// <para>Cart position and velocity are positive to the right. Both angles are measured
     /// from upright. Angles and angular velocities are positive clockwise.</para>
-    /// <para>If you supplied an array to the constructor, this is the same array.
-    /// Copy it to preserve a snapshot.</para>
+    /// <para>The span refers to the memory supplied at construction. Keep that memory
+    /// valid while in use. Call <c>State.ToArray()</c> to take a snapshot.</para>
     /// </remarks>
-    public T[] State => _state;
+    public Span<T> State => _state.Span;
+
+    /// <summary>
+    /// Gets or sets the cart position in metres, positive to the right.
+    /// </summary>
+    public T CartPosition
+    {
+        get => State[0];
+        set => State[0] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets the cart velocity in m/s, positive to the right.
+    /// </summary>
+    public T CartVelocity
+    {
+        get => State[1];
+        set => State[1] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets pole 1's unwrapped angle in radians, measured clockwise from upright.
+    /// </summary>
+    public T Pole1Angle
+    {
+        get => State[2];
+        set => State[2] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets pole 1's angular velocity in rad/s, positive clockwise.
+    /// </summary>
+    public T Pole1AngularVelocity
+    {
+        get => State[3];
+        set => State[3] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets pole 2's unwrapped angle in radians, measured clockwise from upright.
+    /// </summary>
+    public T Pole2Angle
+    {
+        get => State[4];
+        set => State[4] = value;
+    }
+
+    /// <summary>
+    /// Gets or sets pole 2's angular velocity in rad/s, positive clockwise.
+    /// </summary>
+    public T Pole2AngularVelocity
+    {
+        get => State[5];
+        set => State[5] = value;
+    }
 
     /// <summary>
     /// Gets the timestep in seconds.
@@ -70,8 +121,9 @@ public class CartDoublePolePhysics<T>
     /// <summary>
     /// Starts from the supplied state with the default timestep of 0.01 s.
     /// </summary>
-    /// <param name="state">The six-element array to update in place.</param>
-    public CartDoublePolePhysics(T[] state)
+    /// <param name="state">The six elements to update in place.</param>
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly six elements.</exception>
+    public CartDoublePolePhysics(Memory<T> state)
         : this(DefaultTau, state)
     {}
 
@@ -79,8 +131,9 @@ public class CartDoublePolePhysics<T>
     /// Starts from the supplied state with the default physical parameters.
     /// </summary>
     /// <param name="tau">Timestep in seconds.</param>
-    /// <param name="state">The six-element array to update in place.</param>
-    public CartDoublePolePhysics(T tau, T[] state)
+    /// <param name="state">The six elements to update in place.</param>
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly six elements.</exception>
+    public CartDoublePolePhysics(T tau, Memory<T> state)
         : this(tau, state, new CartDoublePoleEquations<T>())
     {}
 
@@ -88,11 +141,15 @@ public class CartDoublePolePhysics<T>
     /// Starts from the supplied state with the specified physical parameters.
     /// </summary>
     /// <param name="tau">Timestep in seconds.</param>
-    /// <param name="state">The six-element array to update in place.</param>
+    /// <param name="state">The six elements to update in place.</param>
     /// <param name="equations">Equations of motion and physical parameters.</param>
-    public CartDoublePolePhysics(T tau, T[] state, CartDoublePoleEquations<T> equations)
+    /// <exception cref="ArgumentException"><paramref name="state"/> must contain exactly six elements.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="equations"/> is null.</exception>
+    public CartDoublePolePhysics(T tau, Memory<T> state, CartDoublePoleEquations<T> equations)
     {
-        Debug.Assert(state.Length == StateSize);
+        StateValidation.CheckLength(state.Length, StateSize, nameof(state));
+        ArgumentNullException.ThrowIfNull(equations);
+
         _tau = tau;
         _state = state;
         _equations = equations;
@@ -104,15 +161,16 @@ public class CartDoublePolePhysics<T>
     /// <param name="f">Force on the cart (N), positive to the right.</param>
     public virtual void Update(T f)
     {
-        _equations.CalcAccelerations(_state, f, out T xa, out T thetaa1, out T thetaa2);
+        Span<T> state = State;
+        _equations.CalcAccelerations(state, f, out T xa, out T thetaa1, out T thetaa2);
 
         // Euler uses the velocities at the start of the step.
-        _state[0] = T.FusedMultiplyAdd(_state[1], _tau, _state[0]);
-        _state[2] = T.FusedMultiplyAdd(_state[3], _tau, _state[2]);
-        _state[4] = T.FusedMultiplyAdd(_state[5], _tau, _state[4]);
+        state[0] = T.FusedMultiplyAdd(state[1], _tau, state[0]);
+        state[2] = T.FusedMultiplyAdd(state[3], _tau, state[2]);
+        state[4] = T.FusedMultiplyAdd(state[5], _tau, state[4]);
 
-        _state[1] = T.FusedMultiplyAdd(xa, _tau, _state[1]);
-        _state[3] = T.FusedMultiplyAdd(thetaa1, _tau, _state[3]);
-        _state[5] = T.FusedMultiplyAdd(thetaa2, _tau, _state[5]);
+        state[1] = T.FusedMultiplyAdd(xa, _tau, state[1]);
+        state[3] = T.FusedMultiplyAdd(thetaa1, _tau, state[3]);
+        state[5] = T.FusedMultiplyAdd(thetaa2, _tau, state[5]);
     }
 }

@@ -32,12 +32,13 @@ internal static class PaperAnalysis
         var equations = new CartSinglePoleEquations<double>(
             g: 9.8, m: 0.1, m_c: 1.0, r: 0.5, b_p: 0.001, b_c: 0.1);
         var reference = CreateDoubleSimulation(IntegrationMethod.RK4, Table5ReferenceSteps, equations);
+        ReadOnlySpan<double> referenceState = reference.State;
         double[] referenceAngles = new double[Table5ReferenceSteps + 1];
-        referenceAngles[0] = reference.State[2];
+        referenceAngles[0] = referenceState[2];
         for(int i=1; i < referenceAngles.Length; i++)
         {
             reference.Update(0.0);
-            referenceAngles[i] = reference.State[2];
+            referenceAngles[i] = referenceState[2];
         }
 
         Console.WriteLine("Table 5 timestep search (maximum absolute pole-angle error at candidate step ends)");
@@ -60,6 +61,8 @@ internal static class PaperAnalysis
         IntegrationMethod method, int steps, CartSinglePoleEquations<double> equations, double[] referenceAngles)
     {
         var candidate = CreateDoubleSimulation(method, steps, equations);
+        // Keep a live view so the angle read doesn't acquire a span on every step.
+        ReadOnlySpan<double> candidateState = candidate.State;
         int referenceSteps = referenceAngles.Length - 1;
         double maxError = 0.0;
 
@@ -75,7 +78,7 @@ internal static class PaperAnalysis
             if(remainder != 0)
                 referenceAngle += ((double)remainder / steps) * (referenceAngles[index + 1] - referenceAngle);
 
-            maxError = Math.Max(maxError, Math.Abs(candidate.State[2] - referenceAngle));
+            maxError = Math.Max(maxError, Math.Abs(candidateState[2] - referenceAngle));
         }
         return maxError;
     }
@@ -125,30 +128,28 @@ internal static class PaperAnalysis
         for(int i=0; i < steps; i++)
             physics.Update(0.0);
 
-        return physics.State[2];
+        return physics.PoleAngle;
     }
 
     private static CartSinglePolePhysics<double> CreateDoubleSimulation(
         IntegrationMethod method, int steps, CartSinglePoleEquations<double> equations)
     {
         double[] state = new double[4];
-        state[2] = Math.PI / 2.0;
         double tau = Duration / steps;
 
-        return method switch
+        CartSinglePolePhysics<double> physics = method switch
         {
             IntegrationMethod.Euler => new CartSinglePolePhysics<double>(tau, state, equations),
             IntegrationMethod.RK2 => new CartSinglePolePhysicsRK2<double>(tau, state, equations),
             IntegrationMethod.RK4 => new CartSinglePolePhysicsRK4<double>(tau, state, equations),
             _ => throw new ArgumentOutOfRangeException(nameof(method))
         };
+        physics.PoleAngle = Math.PI / 2.0;
+        return physics;
     }
 
     private static void PrintPrecisionComparison(IntegrationMethod method, int steps)
     {
-        float[] singleState = new float[4];
-        singleState[2] = MathF.PI / 2f;
-
         double tau = Duration / steps;
         float tauSingle = (float)tau;
 
@@ -156,23 +157,24 @@ internal static class PaperAnalysis
 
         CartSinglePolePhysics<float> singlePhysics = method switch
         {
-            IntegrationMethod.Euler => new CartSinglePolePhysics<float>(tauSingle, singleState),
-            IntegrationMethod.RK2 => new CartSinglePolePhysicsRK2<float>(tauSingle, singleState),
-            IntegrationMethod.RK4 => new CartSinglePolePhysicsRK4<float>(tauSingle, singleState),
+            IntegrationMethod.Euler => new CartSinglePolePhysics<float>(tauSingle),
+            IntegrationMethod.RK2 => new CartSinglePolePhysicsRK2<float>(tauSingle),
+            IntegrationMethod.RK4 => new CartSinglePolePhysicsRK4<float>(tauSingle),
             _ => throw new ArgumentOutOfRangeException(nameof(method))
         };
+        singlePhysics.PoleAngle = MathF.PI / 2f;
 
-        double maxDifference = Math.Abs(doublePhysics.State[2] - singlePhysics.State[2]);
+        ReadOnlySpan<double> doubleState = doublePhysics.State;
+        ReadOnlySpan<float> singleState = singlePhysics.State;
+        double maxDifference = Math.Abs(doubleState[2] - singleState[2]);
         for(int i=0; i < steps; i++)
         {
             doublePhysics.Update(0.0);
             singlePhysics.Update(0f);
-            maxDifference = Math.Max(
-                maxDifference,
-                Math.Abs(doublePhysics.State[2] - singlePhysics.State[2]));
+            maxDifference = Math.Max(maxDifference, Math.Abs(doubleState[2] - singleState[2]));
         }
 
-        double finalDifference = singlePhysics.State[2] - doublePhysics.State[2];
+        double finalDifference = singleState[2] - doubleState[2];
         Console.WriteLine(
             $"  {method}: max_abs_theta_difference={maxDifference:R}, " +
             $"signed_final_difference_single_minus_double={finalDifference:R}");

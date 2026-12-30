@@ -12,7 +12,11 @@ internal static class GraphSimulation
 
     public static IEnumerable<GraphSample> Run()
     {
-        var physics = new CartDoublePolePhysicsRK2<double>(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
+        var physics = new CartDoublePolePhysicsRK2<double>(0.01)
+        {
+            Pole1Angle = Math.PI / 2,
+            Pole2Angle = Math.PI
+        };
         int steps = (int)Math.Round(DurationSecs / physics.Tau);
 
         // Sample zero is the release. Sample i follows exactly i updates.
@@ -21,8 +25,9 @@ internal static class GraphSimulation
             if(step > 0)
                 physics.Update(0.0);
 
-            double[] state = physics.State;
-            yield return new GraphSample(step * physics.Tau, state[0], state[1], state[2], state[4]);
+            yield return new GraphSample(
+                step * physics.Tau, physics.CartPosition, physics.CartVelocity,
+                physics.Pole1Angle, physics.Pole2Angle);
         }
     }
 }

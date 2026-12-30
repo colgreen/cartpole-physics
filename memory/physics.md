@@ -23,7 +23,7 @@ As in §5.1, cart mass includes any wheels and the equations neglect their rotat
 
 ## One update
 
-For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the second angular velocity and acceleration for two poles. Each `Update(f)` advances the live array by one fixed `Tau` with the same force at every stage. In §6.3 a controller updating every 20 ms can take two 10 ms steps per command. Keep the command times fixed when refining the step. Replay the same commands to compare identical inputs.
+For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the second angular velocity and acceleration for two poles. Each `Update(f)` takes the [live state span](terminology.md#state) once and advances it by one fixed `Tau` with the same force at every stage. In §6.3 a controller updating every 20 ms can take two 10 ms steps per command. Keep the command times fixed when refining the step. Replay the same commands to compare identical inputs.
 
 | Method | Calculation from the saved state | Implementation for both precisions |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the secon
 | Heun (RK2) | Take a full Euler trial, then advance using the mean of the initial and trial derivatives. | [One pole](../src/CartPolePhysics/SinglePole/CartSinglePolePhysicsRK2.cs), [two poles](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK2.cs) |
 | Classical RK4 | Evaluate at the start, two half-step trials and a full-step trial. Weight the derivatives 1, 2, 2, 1 and divide by 6. | [One pole](../src/CartPolePhysics/SinglePole/CartSinglePolePhysicsRK4.cs), [two poles](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) |
 
-The RK subclasses override the Euler base class’s `Update` and reuse stage arrays. [ElementwiseMath.MultiplyAdd](../src/CartPolePhysics/ElementwiseMath.cs) checks for equal span lengths before forming a trial state.
+The RK subclasses override the Euler base class’s `Update` and reuse private stage arrays. [ElementwiseMath.MultiplyAdd](../src/CartPolePhysics/ElementwiseMath.cs) checks for equal span lengths before forming a trial state. Both models encourage [inlining `CalcAccelerations`](terminology.md#what-changed-in-the-generated-x64) into the integrators.
 
 **Default timestep.** Both models default to 10 ms, using `0.01` seconds in double precision and `0.01f` in single precision. In `43f71f8` and earlier, the double-precision two-pole model rounded the default to `float` before widening it to `double`. To reproduce runs that used that default, pass `(double)0.01f`. The [WinForms sampler](../src/CartPoleWinForms/GraphSimulation.cs) already passes `0.01` explicitly.
 
@@ -67,6 +67,8 @@ With the [Table 4 parameters](experiments.md#common-inputs), these local double-
 
 ## What the tests establish
 
+The [state tests](../src/CartPolePhysics.Tests/StateTests.cs) check lengths, null equations, edits to adjacent slices and accelerations at a nonzero offset. In the [slice test](../src/CartPolePhysics.Tests/IntegratorTests.cs) set the cart velocity to 1 m/s after construction. From upright with no damping or force, only position changes in 0.25 s, from 0 to 0.25 m. Check the entire buffer exactly, including both neighbours.
+
 The [timestep tests](../src/CartPolePhysics.Tests/DoublePoleTimestepTests.cs) check both constructors that omit `tau` for double-precision two-pole Euler, Heun and RK4. Each must return the exact `double` value of `0.01` for `Tau`. From upright rest with +1 N, all six state entries after one step must match the same method with an explicit 0.01 s step.
 
 The [single-pole damping tests](../src/CartPolePhysics.Tests/SinglePoleDampingTests.cs) use the [§6.3 example above](#worked-checks) with the default parameters and a read-only span. The paper gives six decimal places. The absolute tolerances for both accelerations are 5 × 10⁻⁷ in double precision and 10⁻⁶ in single precision. The [two-pole damping cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) below test unequal hinge coefficients.
@@ -89,7 +91,7 @@ The [integrator tests](../src/CartPolePhysics.Tests/IntegratorTests.cs) exercise
 
 **Constant acceleration.** The poles can keep a fixed tilt when `g sin(θ) = a cos(θ)`. Set `a = g` and each pole to π/4 rad with zero angular velocity. Start the cart at 0 m moving right at 0.5 m/s. Apply total mass times `a`, hence +3 N or +3.5 N respectively.
 
-After one 0.25 s [update](#one-update), expect 1 m/s, unchanged angles and zero angular velocities. Euler uses the initial velocity and gives 0.125 m. Heun and RK4 include `a t²/2` and give 0.1875 m. Check that the original array is retained and compare each [state component](terminology.md#state) with absolute tolerance 1e−12 for double or 1e−6 for float. All 12 combinations passed. In the altered copy only the affected case failed.
+After one 0.25 s [update](#one-update), expect 1 m/s, unchanged angles and zero angular velocities. Euler uses the initial velocity and gives 0.125 m. Heun and RK4 include `a t²/2` and give 0.1875 m. Check that `State` exposes the caller’s storage and compare each [component](terminology.md#state) with absolute tolerance 1e−12 for double or 1e−6 for float. All 12 combinations passed. In the altered copy only the affected case failed.
 
 **Free motion.** To distinguish Heun from RK4, release from rest at `x = 0`, first angle π/4 rad and second angle −π/2 rad if present. Apply zero force. With no external horizontal force, the horizontal centre of mass `X = x + Σ(mᵢ rᵢ sin θᵢ) / m_tot` stays fixed in the continuous model. Evaluate `X` in double precision for both types of state. For steps of 0.125 s and 0.0625 s, take the largest absolute displacement from release in metres at the same four times (0.25, 0.5, 0.75 and 1 s).
 

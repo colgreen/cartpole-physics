@@ -30,6 +30,33 @@ public class IntegratorTests
 
     [Theory]
     [MemberData(nameof(Cases))]
+    public void UpdateUsesOnlyTheSuppliedSlice(Method method, int poles)
+    {
+        CheckStateSlice<float>(method, poles);
+        CheckStateSlice<double>(method, poles);
+    }
+
+    static void CheckStateSlice<T>(Method method, int poles)
+        where T : IFloatingPointIeee754<T>
+    {
+        int length = 2 + 2*poles;
+        T[] buffer = new T[length + 2];
+        buffer[0] = -T.One;
+        buffer[^1] = T.One;
+        Memory<T> state = buffer.AsMemory(1, length);
+        T tau = T.CreateChecked(0.25);
+        var update = CreateStep(method, tau, state);
+
+        // Set the velocity after construction. With no damping or force, only position changes.
+        state.Span[1] = T.One;
+        T[] expected = (T[])buffer.Clone();
+        expected[1] = tau;
+        update(T.Zero);
+        Assert.Equal(expected, buffer);
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
     public void ConstantAccelerationDouble(Method method, int poles)
     {
         CheckConstantAcceleration<double>(method, poles, 1e-12);
@@ -199,7 +226,7 @@ public class IntegratorTests
         }
     }
 
-    static Action<T> CreateStep<T>(Method method, T tau, T[] state)
+    static Action<T> CreateStep<T>(Method method, T tau, Memory<T> state)
         where T : IFloatingPointIeee754<T>
     {
         T g = T.CreateChecked(Gravity);
@@ -218,7 +245,7 @@ public class IntegratorTests
                 Method.RK4 => new CartSinglePolePhysicsRK4<T>(tau, state, equations),
                 _ => throw new ArgumentOutOfRangeException(nameof(method))
             };
-            Assert.Same(state, physics.State);
+            Assert.True(state.Span == physics.State);
             return physics.Update;
         }
         else
@@ -234,7 +261,7 @@ public class IntegratorTests
                 Method.RK4 => new CartDoublePolePhysicsRK4<T>(tau, state, equations),
                 _ => throw new ArgumentOutOfRangeException(nameof(method))
             };
-            Assert.Same(state, physics.State);
+            Assert.True(state.Span == physics.State);
             return physics.Update;
         }
     }

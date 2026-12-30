@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using static CartPolePhysics.ElementwiseMath;
 
@@ -29,18 +30,18 @@ public sealed class CartSinglePolePhysicsRK4<T> : CartSinglePolePhysics<T>
         : this(tau, new T[StateSize])
     {}
 
-    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T[])"/>
-    public CartSinglePolePhysicsRK4(T[] state)
+    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(Memory{T})"/>
+    public CartSinglePolePhysicsRK4(Memory<T> state)
         : this(DefaultTau, state)
     {}
 
-    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, T[])"/>
-    public CartSinglePolePhysicsRK4(T tau, T[] state)
+    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, Memory{T})"/>
+    public CartSinglePolePhysicsRK4(T tau, Memory<T> state)
         : this(tau, state, new CartSinglePoleEquations<T>())
     {}
 
-    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, T[], CartSinglePoleEquations{T})"/>
-    public CartSinglePolePhysicsRK4(T tau, T[] state, CartSinglePoleEquations<T> equations)
+    /// <inheritdoc cref="CartSinglePolePhysics{T}.CartSinglePolePhysics(T, Memory{T}, CartSinglePoleEquations{T})"/>
+    public CartSinglePolePhysicsRK4(T tau, Memory<T> state, CartSinglePoleEquations<T> equations)
         : base(tau, state, equations)
     {
         _tau_half = tau / T.CreateChecked(2);
@@ -52,20 +53,21 @@ public sealed class CartSinglePolePhysicsRK4<T> : CartSinglePolePhysics<T>
     /// </remarks>
     public override void Update(T f)
     {
-        _equations.CalcDerivative(_state, f, _k1);
+        Span<T> state = State;
+        _equations.CalcDerivative(state, f, _k1);
 
-        MultiplyAdd(_s, _state, _k1, _tau_half);
+        MultiplyAdd(_s, state, _k1, _tau_half);
         _equations.CalcDerivative(_s, f, _k2);
 
-        MultiplyAdd(_s, _state, _k2, _tau_half);
+        MultiplyAdd(_s, state, _k2, _tau_half);
         _equations.CalcDerivative(_s, f, _k3);
 
-        MultiplyAdd(_s, _state, _k3, _tau);
+        MultiplyAdd(_s, state, _k3, _tau);
         _equations.CalcDerivative(_s, f, _k4);
 
         T two = T.CreateChecked(2);
         T six = T.CreateChecked(6);
         for(int i=0; i < StateSize; i++)
-            _state[i] += (_k1[i] + two*_k2[i] + two*_k3[i] + _k4[i]) * (_tau / six);
+            state[i] += (_k1[i] + two*_k2[i] + two*_k3[i] + _k4[i]) * (_tau / six);
     }
 }

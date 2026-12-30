@@ -18,19 +18,30 @@ Choose the number of poles with the namespace and the precision with the type ar
 using System;
 using CartPolePhysics.SinglePole;
 
-double[] state = [0, 0, Math.PI / 2, 0];
-var physics = new CartSinglePolePhysicsRK4<double>(0.001, state);
+var physics = new CartSinglePolePhysicsRK4<double>(0.001)
+{
+    PoleAngle = Math.PI / 2
+};
 physics.Update(0); // Advance by 1 ms with zero applied force.
+double angle = physics.PoleAngle;
 ```
 
-| Namespace | Equations | Forward Euler | State |
+| Namespace | Equations | Forward Euler | State length |
 | --- | --- | --- | --- |
-| [`CartPolePhysics.SinglePole`](src/CartPolePhysics/SinglePole/) | `CartSinglePoleEquations<T>` | `CartSinglePolePhysics<T>` | `T[4]` |
-| [`CartPolePhysics.DoublePole`](src/CartPolePhysics/DoublePole/) | `CartDoublePoleEquations<T>` | `CartDoublePolePhysics<T>` | `T[6]` |
+| [`CartPolePhysics.SinglePole`](src/CartPolePhysics/SinglePole/) | `CartSinglePoleEquations<T>` | `CartSinglePolePhysics<T>` | 4 |
+| [`CartPolePhysics.DoublePole`](src/CartPolePhysics/DoublePole/) | `CartDoublePoleEquations<T>` | `CartDoublePolePhysics<T>` | 6 |
 
-The `RK2` subclasses use Heun's method and the `RK4` subclasses use classical fourth-order Runge-Kutta. All three [integration methods](memory/physics.md#one-update) advance the caller's [state array](memory/terminology.md#state) in place by `Tau` seconds per call to `Update(f)`. The force `f` (in newtons, positive to the right) stays constant throughout the step. To calculate just the accelerations, pass the state to the equations class's `CalcAccelerations` method, which reads a `ReadOnlySpan<T>`.
+The `RK2` subclasses use Heun's method and the `RK4` subclasses use classical fourth-order Runge-Kutta. All three [integration methods](memory/physics.md#one-update) advance the [state](memory/terminology.md#state) in place by `Tau` seconds per call to `Update(f)`. The force `f` (in newtons, positive to the right) stays constant throughout the step.
 
-**Migrating existing code.** Remove the `.DoublePrecision` or `.SinglePrecision` suffix from the physics namespace and add `<double>` or `<float>` respectively to the class name. The library uses `where T : IFloatingPointIeee754<T>` and tests both precisions. Arrays and writable spans can be passed directly to `CalcAccelerations`.
+Both models expose writable `CartPosition` and `CartVelocity` properties. One pole has `PoleAngle` and `PoleAngularVelocity`. With two poles, use `Pole1Angle`, `Pole1AngularVelocity`, `Pole2Angle` and `Pole2AngularVelocity`. Angles are unwrapped radians measured clockwise from upright. See the [state layout and units](memory/terminology.md#state).
+
+The properties and the writable `Span<T>` returned by `physics.State` share the same storage. Constructors accept `Memory<T>`. Arrays convert implicitly. For a state inside a larger buffer, pass `buffer.AsMemory(offset, 4)` or `buffer.AsMemory(offset, 6)`. Keep that storage valid for the life of the simulation. For [repeated reads in a tight loop](memory/terminology.md#cost-of-named-access), take the span once before the loop. Use `physics.State.ToArray()` for a snapshot.
+
+To calculate just the accelerations, pass `physics.State`, an array or an exact slice such as `buffer.AsSpan(offset, 4)` to `CalcAccelerations`. It reads a `ReadOnlySpan<T>`. Both constructors and `CalcAccelerations` throw `ArgumentException` if the supplied view is shorter or longer than the model requires.
+
+**Migrating existing code.** Rebuild callers for the new constructor and `State` signatures. Assign collection expressions to a typed array first, for example `double[] state = [0, 0, Math.PI / 2, 0];`. Indexing `physics.State[i]` still works. Derived classes should use `State` in place of the former protected `_state` array.
+
+For code using the old precision-specific namespaces, remove the `.DoublePrecision` or `.SinglePrecision` suffix and add `<double>` or `<float>` respectively to the class name. The library uses `where T : IFloatingPointIeee754<T>` and tests both precisions.
 
 ### CartPoleConsole
 
