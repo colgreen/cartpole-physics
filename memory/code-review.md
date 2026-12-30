@@ -1,12 +1,12 @@
 # C# review at `26c62d3`
 
-The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The C# and project files are unchanged. Trials used disposable copies.
+The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-Prioritise the two-pole output bug and unintended CSV writes, then add tests for Table 5 and cart drag. Keep the separate [equations and integration stages](physics.md) easy to compare with the paper. The [numerical checks](#verification) found no error in the built-in integrators.
+The [two-pole output bug](#two-outputs-sharing-a-variable) is fixed. The next recommendation is to prevent [unintended CSV writes](#console-arguments-and-output), then add [tests for Table 5 and cart drag](#regression-tests). The [numerical checks](#verification) found no error in the built-in integrators.
 
 ## Two outputs sharing a variable
 
-**For a direct call to [two-pole `CalcAccelerations`](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs), use distinct variables or `out _` discards.** If the first two outputs share one variable, assigning `thetaa1` overwrites `xa` before the calculation of `thetaa2`. The [integrators](physics.md#one-update) use distinct locals.
+**Fixed after review.** [Two-pole `CalcAccelerations`](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs) now keeps the cart acceleration in a local for both poles. At `8015682`, passing one variable for the first two outputs let `thetaa1` overwrite `xa` before the calculation of `thetaa2`. The [integrators](physics.md#one-update) always used distinct locals. Use `out _` for unwanted results.
 
 ```csharp
 using CartPolePhysics.DoublePole;
@@ -17,9 +17,9 @@ eq.CalcAccelerations(state, 1, out _, out _, out double second);
 eq.CalcAccelerations(state, 1, out double unused, out unused, out double aliased);
 ```
 
-The [7 December 2026 paper, §5.3 (50)–(51)](map.md#paper-and-review-records) uses the same cart acceleration for both poles. With the library defaults, both poles upright at rest at the origin and +1 N at release, (50) gives a positive cart acceleration. Equation (51) therefore gives a negative angular acceleration for pole 2. The local `double` results above were −14.59854 and +21.89781 rad/s² respectively, rounded for display. The sign also reversed with `float`. These are instantaneous checks with no integration step. The paper does not discuss C# output arguments.
+The [7 December 2026 paper, §5.3 (50)–(51)](map.md#paper-and-review-records) uses the same cart acceleration for both poles. With the library defaults, both poles upright at rest at the origin and +1 N at release, (50) gives a positive cart acceleration. Equation (51) therefore gives a negative angular acceleration for pole 2. Before the fix the local `double` results above were −14.59854 and +21.89781 rad/s² respectively, rounded for display. The sign also reversed with `float`. These are instantaneous checks with no integration step.
 
-**Proposed fix.** Compute (50) into a local, assign it to `xa` and use the local for both evaluations of (51). Check the third output for exact equality across the calls above in both precisions. Both checks failed on the original implementation. With this change both passed along with all 69 existing tests.
+The [regression tests](../src/CartPolePhysics.Tests/StateTests.cs) check that the third output is negative and identical across both calls. Both precisions failed before the fix and passed afterwards. With the [alternating-force inputs](physics.md#sharing-the-derivative-calculation), repeat the comparison at the start of each step for two-pole Euler, Heun and RK4. Per precision and runtime, all 6,000 calls with shared outputs differed from the separate outputs before the fix and all matched exactly afterwards.
 
 ## Console arguments and output
 
@@ -54,7 +54,7 @@ The test runner reported a fallback to a private temporary directory because `VS
 
 ## Verification
 
-- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed. Both Debug and Release passed 64 physics, console and sampler tests and five offscreen graph tests. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
+- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed during the review. With the two new regression tests, Debug and Release each passed 66 physics, console and sampler tests and five offscreen graph tests. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
 - [Table 5](experiments.md#table-5) matched the 7 December 2026 paper, including all three adjacent failures. The [older search](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) matched the recorded results. All six [CSVs](plots.md#reproduce-the-figures) matched after normalising line endings. Both PNGs matched byte for byte.
-- For the [proposed local variable](#two-outputs-sharing-a-variable), use the [alternating-force inputs](physics.md#sharing-the-derivative-calculation) for (48)–(51) and §6.3. On both .NET 10.0.16 and 11.0.1, the original and trial states matched bit for bit at release and after every 0.001 s step through 2 s, across both pole counts, both precisions and all three methods.
+- For the [two-pole fix](#two-outputs-sharing-a-variable), use the [alternating-force inputs](physics.md#sharing-the-derivative-calculation) for (48)–(51) and §6.3. On both .NET 10.0.16 and 11.0.1, states before and after the fix matched bit for bit at release and after every 0.001 s step through 2 s, across both pole counts, both precisions and all three methods. Verify which DLL each run loads. In a first attempt MSBuild selected a saved copy under the comparison project ahead of its `HintPath`.
 - At the start of each of those 2,000 steps, use the computed accelerations to reconstruct each rod's centre acceleration from (5)–(6), adding cart acceleration horizontally. Calculate the hinge force from mass times acceleration and gravity. Check horizontal force balance for the system and the moment about each rod's centre with inertia `mr²/3`, including damping. Using double arithmetic for these checks, the absolute residuals stayed below 10⁻⁵ N and 10⁻⁵ N m for `float`, and 10⁻¹¹ N and 10⁻¹¹ N m for `double`. These local tolerances test the equations at the sampled states. They do not bound trajectory error.

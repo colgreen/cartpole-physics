@@ -9,7 +9,7 @@
 | (48)–(49) | [`CartSinglePoleEquations<T>`](../src/CartPolePhysics/SinglePole/CartSinglePoleEquations.cs) | Four values from a `ReadOnlySpan<T>` |
 | (50)–(51) | [`CartDoublePoleEquations<T>`](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs) | Six values from a `ReadOnlySpan<T>` |
 
-`CalcAccelerations` reads one [state](terminology.md#state) and force. It uses the cart acceleration for every pole before the state changes. Cart position is integrated but drops out of the equations. With two poles, [use distinct outputs or discards](code-review.md#two-outputs-sharing-a-variable).
+`CalcAccelerations` uses one [state](terminology.md#state) and force to calculate cart acceleration first, then each angular acceleration. Cart position drops out. A local keeps the cart acceleration intact when [two outputs share a variable](code-review.md#two-outputs-sharing-a-variable).
 
 - **Inertia.** In §4.1, `J = mr²/3` is inertia about the rod’s centre of mass, where [`r` is half the full rod length](terminology.md#inputs-and-parameters). Adding `mr²` gives `4mr²/3` about the pivot. This accounts for the factor 3/4 in the code. Commit `76210fb` replaced the earlier 7/3 and 3/7 factors.
 - **Evaluation order.** Solving for cart acceleration first avoids dividing by the cosine of a pole angle, which vanishes at horizontal release. For positive masses the denominator is at least the cart mass plus one quarter of the combined pole mass. Each pole also needs a positive `r`. Constructors accept parameters without enforcing the paper’s physical domain.

@@ -110,14 +110,17 @@ public class CartDoublePoleEquations<T>
         T threeQuarters = three / four;
 
         // Cart acceleration, equation (50).
-        xa = (f + (m*r*thetav_sqr*sin_theta) + (m2*r2*thetav2_sqr*sin_theta2) - b_c*xv
+        T cartAcceleration = (f + (m*r*thetav_sqr*sin_theta) + (m2*r2*thetav2_sqr*sin_theta2) - b_c*xv
             - threeQuarters*g*((m*sin_theta*cos_theta) + (m2*sin_theta2*cos_theta2))
             + threeQuarters*(((b_p1*thetav*cos_theta)/r) + ((b_p2*thetav2*cos_theta2)/r2)))
             / (m_sigma - threeQuarters*((m*cos_theta_sqr) + (m2*cos_theta2_sqr)));
 
+        // Use the local for both poles because xa and thetaa1 can share a variable.
+        xa = cartAcceleration;
+
         // Pole angular accelerations, equation (51).
-        thetaa1 = (three/(four*r)) * (g*sin_theta - xa*cos_theta - (b_p1*thetav)/(m*r));
-        thetaa2 = (three/(four*r2)) * (g*sin_theta2 - xa*cos_theta2 - (b_p2*thetav2)/(m2*r2));
+        thetaa1 = (three/(four*r)) * (g*sin_theta - cartAcceleration*cos_theta - (b_p1*thetav)/(m*r));
+        thetaa2 = (three/(four*r2)) * (g*sin_theta2 - cartAcceleration*cos_theta2 - (b_p2*thetav2)/(m2*r2));
     }
 
     internal void CalcDerivative(ReadOnlySpan<T> state, T f, Span<T> derivative)

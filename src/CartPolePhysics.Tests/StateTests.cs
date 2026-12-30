@@ -161,4 +161,29 @@ public class StateTests
         twoPole.CalcAccelerations(buffer.AsSpan(1, 6), T.One, out actualX, out actualA, out T actualB);
         Assert.Equal((xa, a, b), (actualX, actualA, actualB));
     }
+
+    [Fact]
+    public void SharedOutputsPreservePole2AccelerationFloat()
+    {
+        CheckSharedOutputs<float>();
+    }
+
+    [Fact]
+    public void SharedOutputsPreservePole2AccelerationDouble()
+    {
+        CheckSharedOutputs<double>();
+    }
+
+    static void CheckSharedOutputs<T>() where T : IFloatingPointIeee754<T>
+    {
+        var equations = new CartDoublePoleEquations<T>();
+        T[] state = new T[6];
+
+        equations.CalcAccelerations(state, T.One, out _, out _, out T expected);
+        equations.CalcAccelerations(state, T.One, out T unused, out unused, out T actual);
+
+        // From upright rest, a rightward push accelerates both poles anticlockwise.
+        Assert.True(expected < T.Zero);
+        Assert.Equal(expected, actual);
+    }
 }
