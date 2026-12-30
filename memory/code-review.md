@@ -69,11 +69,12 @@ With default tiering on a Ryzen 7 PRO 5750GE, pin the measuring thread to one lo
 
 ### Recorder limits
 
-The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders can check their own forward sampling requirements independently.
+The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders now [check the sampling inputs](../src/CartPoleConsole/SimulationSampling.cs) once at construction. The physics library keeps its existing timestep flexibility. See the [sampling contract](plots.md#console-sampling-options) and [tests in both precisions](../src/CartPolePhysics.Tests/SimulationSamplingTests.cs).
+
+At `1dce765`, recording one second from upright rest in `double` with zero force and a −0.01 s step wrote only the header. A zero step threw `OverflowException` after the header and positive infinity gave a `NaN` release time. These now fail before writing. The count check uses the exclusive limit 2³¹ because converting `int.MaxValue` to `float` rounds up to that value. A separate check catches overflow of the final timestamp when rounding the count up.
 
 | Local check | Observation | Recommendation |
 | --- | --- | --- |
-| Record one second from upright rest in `double` with zero force | A step of −0.01 s wrote only the header, zero threw `OverflowException` after the header, and positive infinity gave a `NaN` release time. | Check for a finite positive step, a finite nonnegative duration and a representable step count before writing. |
 | `steps == int.MaxValue` with a 1 s step in either `double` recorder | The inclusive loop wraps to `int.MinValue` and continues. To isolate the boundary, I moved the iterator counter to one before the final step after reading the release. | Yield the release separately, loop with `i < steps` and sample at `(i + 1) * Tau`. |
 | [Two-pole RK4 example](../src/CartPoleConsole/SimulationExamples.cs), first update | The in-memory time is 0.0625 s. The CSV writes 0.062 s. With a 0.00025 s step, distinct samples can share a timestamp. | Keep `F3` for the [paper files](plots.md#reproduce-the-figures) and allow round-trip time formatting for other steps. Update the [tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) that deliberately expect three decimal places. |
 

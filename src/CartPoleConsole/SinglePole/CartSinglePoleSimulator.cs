@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -11,14 +12,16 @@ internal readonly record struct SinglePoleSample<T>(T Time, T CartPosition, T Ca
 internal sealed class CartSinglePoleSimulator<T>(T durationSecs, CartSinglePolePhysics<T> physics)
     where T : IFloatingPointIeee754<T>
 {
+    private readonly int _steps = SimulationSampling.GetStepCount(
+        durationSecs, (physics ?? throw new ArgumentNullException(nameof(physics))).Tau);
+
     /// <summary>
     /// Yields the current state at time zero, then one sample per zero-force step.
     /// Each enumeration advances the supplied model.
     /// </summary>
     public IEnumerable<SinglePoleSample<T>> Run()
     {
-        int steps = int.CreateChecked(T.Round(durationSecs / physics.Tau));
-        for(int step=0; step <= steps; step++)
+        for(int step=0; step <= _steps; step++)
         {
             if(step > 0)
                 physics.Update(T.Zero);
@@ -34,6 +37,7 @@ internal sealed class CartSinglePoleSimulator<T>(T durationSecs, CartSinglePoleP
     /// </summary>
     public void WriteCsv(TextWriter writer)
     {
+        ArgumentNullException.ThrowIfNull(writer);
         writer.WriteLine("time,theta");
         foreach(var sample in Run())
         {

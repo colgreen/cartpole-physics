@@ -70,6 +70,8 @@ foreach(var sample in SimulationExamples.DoublePoleSinglePrecision().Run())
 
 To [stream CSV](memory/plots.md#console-sampling-options) from a fresh run, call `SimulationExamples.DoublePoleSinglePrecision().WriteCsv(writer)` with a `TextWriter`. Each run advances the model from its current state.
 
+The console recorders require a finite, positive timestep and a finite, nonnegative duration. A zero duration records just the release. The [sampling limits](memory/plots.md#console-sampling-options) apply only to the recorders.
+
 #### Reproduce Table 5
 
 Run the following from the repository root with the .NET 10 SDK.

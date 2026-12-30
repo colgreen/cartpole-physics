@@ -42,7 +42,9 @@ On 30 December 2026 the [Windows Release checks](summary.md#current-position) on
 
 The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders each support `float` and `double`. They yield one snapshot at a time, including cart position, cart velocity and the pole angles. `WriteCsv(TextWriter)` runs the model and writes each row directly. Two poles use `time,x,theta1,theta2` (s, m, rad, rad). The caller owns the writer.
 
-Enumerating `Run()` advances the supplied model from its current state. For a repeat from the same release, create a fresh instance. To reuse the same samples, take `Run().ToArray()` once. The step count is `Round(durationSecs / Tau)`, so other durations can round to a different end time. Calculating time from the step index avoids accumulating rounding error.
+The recorders [check the inputs](../src/CartPoleConsole/SimulationSampling.cs) at construction, before sampling or writing a header. The timestep must be finite and positive. The duration must be finite and nonnegative. The rounded step count must fit in an `int` and the final sample time must be finite. A zero duration gives just the release. These [limits](code-review.md#recorder-limits) apply only to recording.
+
+Enumerating `Run()` advances the supplied model from its current state. For a repeat from the same release, create a fresh instance. To reuse the same samples, take `Run().ToArray()` once. The step count is `Round(durationSecs / Tau)` in the model’s precision, with ties going to the even count. The final time can differ from the requested duration. Calculating time from the step index avoids accumulating rounding error.
 
 Colin chose to keep the [three additional examples](../src/CartPoleConsole/SimulationExamples.cs) on 30 December 2026. Each starts from rest at the origin and runs for 15 s with zero force and the default parameters. These are code examples. The command line still generates only the six files above. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) uses the physics classes directly.
 

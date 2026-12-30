@@ -96,7 +96,7 @@ The [graph sampler](plots.md#winforms-graph) uses named properties so readers ca
 
 The units and signs come from the [paper, Tables 2–3](map.md#paper-and-review-records).
 
-- `Tau` (τ) is seconds per integration step. `Update(f)` takes a horizontal force in newtons, positive right. `g` is the positive magnitude of gravitational acceleration in m/s².
+- `Tau` (τ) is seconds per integration step. The [console recorders](plots.md#console-sampling-options) require a finite positive step for forward sampling. The library leaves timestep choice to the caller. `Update(f)` takes a horizontal force in newtons, positive right. `g` is the positive magnitude of gravitational acceleration in m/s².
 - `m_c` is the cart mass in kg, including any wheels. `m` and `m2` are pole masses in kg. The paper's total mass `m_tot` is `m_t` for one pole and `m_sigma` for two.
 - `r` and `r2` are distances in metres from hinge to centre of mass. For an end-hinged uniform rod of full length `L`, pass `L/2`. A positional caller carried over from before commit `894826e` can still compile while passing a full length to the single-pole constructor. That would double the intended distance.
 - `b_c` (N s/m) relates cart velocity to opposing force. `b_p` or `b_p1` and `b_p2` (N m s/rad) relate angular velocity to the moment opposing rotation at each hinge. These coefficients describe linear damping. The paper discusses other friction laws separately.
