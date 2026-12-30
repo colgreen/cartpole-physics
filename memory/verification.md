@@ -21,13 +21,11 @@ Only [CartPolePhysics](../src/CartPolePhysics/CartPolePhysics.csproj) produces a
 
 ### XML documentation
 
-The library leaves XML generation off by default. An unclosed tag can cause the compiler to omit a method’s entire description. Check the API comments from the repository root with this build.
+The library generates `CartPolePhysics.xml` alongside its DLL for IntelliSense. An unclosed tag can cause the compiler to omit a method’s entire description. Check the API comments with warnings treated as errors.
 
 ```sh
-dotnet build src/CartPolePhysics -c Release -p:GenerateDocumentationFile=true -warnaserror
+dotnet build src/CartPolePhysics -c Release -warnaserror
 ```
-
-Both reviews passed this check. Clean builds of the solution generate no project XML files by default.
 
 ### Nullable reference types
 
@@ -35,9 +33,20 @@ All five [solution](../src/CartPolePhysics.slnx) projects set `<Nullable>enable<
 
 ### NuGet package
 
-**Before publishing**, supply the metadata and choose a distinct version for the [breaking API changes](terminology.md#pole-count-and-precision). The default package has version `1.0.0`, description `Package Description` and no readme. No package was published.
+The [core library](../src/CartPolePhysics/CartPolePhysics.csproj) packs as `Redzen.CartPolePhysics`. Its [MIT notice](../src/CartPolePhysics/LICENSE.txt) is separate from [Lode Working’s licence](../lode-working.LICENSE). See the [release plan](plans/nuget-package.md) for publication status.
 
-At `91ab1c4` a local consumer restored the Release package in isolation. Its DLL matched the Release build byte for byte.
+Pack from a clean commit into a fresh output directory. The release command embeds debugging symbols in the DLL, normalises local source paths for Source Link and runs SDK package validation.
+
+```sh
+dotnet pack src/CartPolePhysics -c Release -o artifacts/nuget -p:ContinuousIntegrationBuild=true -p:DebugType=embedded -p:EnablePackageValidation=true -warnaserror
+```
+
+**1.0.0 local checks, 30 December 2026.** On Windows x64 with SDK 11.0.101 and .NET 10.0.16 the Release solution built without warnings. The following checks passed.
+
+1. Inspect the manifest for ID, version, author, MIT expression and Git commit. Check for one `net10.0` DLL, its XML documentation, the MIT notice, the package README and no package dependencies.
+2. Restore the exact version from the local feed alone into an empty cache. Run the [packaged example](../src/CartPolePhysics/README.md#release-a-pole-from-rest) in a new .NET 10 console project.
+3. Copy both apps and test projects under `tmp/` without the library source. Replace the three direct library references with `<PackageReference Include="Redzen.CartPolePhysics" Version="[1.0.0]" />`. Check that all four outputs contain the packaged DLL byte for byte.
+4. Run [both test suites](#windows-builds-and-tests) and [both console reports](experiments.md) with project and package references. All 117 tests passed in each case. The reports matched line for line, including all three adjacent failures in [Table 5](experiments.md#table-5).
 
 ### Build diagnostics
 

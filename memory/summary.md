@@ -4,7 +4,9 @@ This .NET 10 library simulates a cart with one or two independently hinged poles
 
 ## Current position
 
-All agreed work from [both C# reviews](code-review.md#review-status) is complete. No plan is active. On 30 December 2026 the [Windows builds and all 117 tests](verification.md#windows-builds-and-tests) passed in Debug and Release at `98794c2`.
+**[Redzen.CartPolePhysics 1.0.0](plans/nuget-package.md) is awaiting review.** The [local package checks](verification.md#nuget-package) passed. Colin wants to review the verified package before publication. Nothing has been published to NuGet.org. Colin will revisit [SharpNEAT](physics.md#sharpneat-benchmark-compatibility) separately.
+
+All agreed work from [both C# reviews](code-review.md#review-status) is complete. On 30 December 2026 the [Windows builds and all 117 tests](verification.md#windows-builds-and-tests) passed in Debug and Release at `98794c2`.
 
 **Export to a fresh directory and check the exit code before plotting.** The console overwrites matching files one at a time. A failure can mix data from different runs. Colin [deferred changes to the exporter](plots.md#partial-csv-exports).
 

@@ -19,6 +19,12 @@
 
 As in §5.1, cart mass includes any wheels and the equations neglect their rotational inertia. The library assumes the cart stays on the track. It omits the contact checks in §§3.7.1 and 3.8 and does not model collisions.
 
+### SharpNEAT benchmark compatibility
+
+**Switching SharpNEAT to this library would change the benchmark dynamics.** At `ce70e51`, [SharpNeat.Tasks](https://github.com/colgreen/sharpneat/blob/ce70e51fead0d7d77f4906d62c1a1074bf0768de/src/SharpNeat.Tasks/SharpNeat.Tasks.csproj#L5) targets .NET 10. Its [one-pole](https://github.com/colgreen/sharpneat/blob/ce70e51fead0d7d77f4906d62c1a1074bf0768de/src/SharpNeat.Tasks/CartPole/SinglePole/CartSinglePolePhysicsRK4.cs#L191-L215) and [two-pole](https://github.com/colgreen/sharpneat/blob/ce70e51fead0d7d77f4906d62c1a1074bf0768de/src/SharpNeat.Tasks/CartPole/DoublePole/CartDoublePolePhysicsRK4.cs#L227-L266) RK4 implementations use the earlier 7/3 and 3/7 factors. This library uses the [uniform-rod inertia above](#equations-of-motion) from §§4.1 and 5 of the 7 December 2026 paper.
+
+The source comparison on 30 December 2026 did not establish whether SharpNEAT retained those factors deliberately. Keep adoption separate from [NuGet publication](verification.md#nuget-package). Before comparing fitness across versions, identify the model, match the task timesteps and test the same force sequences.
+
 ## One update
 
 For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the second angular velocity and acceleration for two poles. Each `Update(f)` takes the [live state span](terminology.md#state) once and advances it by one fixed `Tau`.

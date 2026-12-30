@@ -6,7 +6,9 @@ This C# library simulates a cart with one or two independently hinged poles. It 
 
 ## CartPolePhysics
 
-Add a reference to [CartPolePhysics.csproj](src/CartPolePhysics/CartPolePhysics.csproj) in a .NET 10 console project. This example releases a horizontal pole from rest and advances the simulation by 1 ms.
+The [core library](src/CartPolePhysics/) uses the [MIT licence](src/CartPolePhysics/LICENSE.txt). Reference [CartPolePhysics.csproj](src/CartPolePhysics/CartPolePhysics.csproj) from a .NET 10 console project.
+
+This example releases a horizontal pole from rest and advances the simulation by 1 ms.
 
 ```csharp
 using System;

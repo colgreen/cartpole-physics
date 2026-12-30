@@ -34,7 +34,9 @@ See the [summary](summary.md) for current work and [AGENTS.md](../AGENTS.md#chec
 
 ## Build settings
 
-See [project settings](verification.md#project-settings) for [XML documentation](verification.md#xml-documentation), [nullable reference types](verification.md#nullable-reference-types) and [build diagnostics](verification.md#build-diagnostics). Only the library is packable. Check [metadata and versioning](verification.md#nuget-package) before distributing it through NuGet.
+See [project settings](verification.md#project-settings) for [XML documentation](verification.md#xml-documentation), [nullable reference types](verification.md#nullable-reference-types) and [build diagnostics](verification.md#build-diagnostics). Only the library is packable.
+
+See the [NuGet plan](plans/nuget-package.md) for the release of [Redzen.CartPolePhysics](../src/CartPolePhysics/README.md) and [package verification](verification.md#nuget-package) for the build and consumer checks.
 
 ## Paper and review records
 
