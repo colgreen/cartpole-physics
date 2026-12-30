@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using CartPolePhysics.SinglePole;
 
 namespace CartPoleConsole;
@@ -13,7 +14,7 @@ internal static class PaperAnalysis
     public static void Run()
     {
         double referenceTheta = SimulateDouble(IntegrationMethod.RK4, EndpointReferenceSteps);
-        Console.WriteLine($"Reference: RK4, tau={Duration / EndpointReferenceSteps:R}, theta(15)={referenceTheta:R}");
+        Console.WriteLine(FormatReference(referenceTheta));
 
         Console.WriteLine("Endpoint-only search (signed pole-angle error at 15 seconds):");
         PrintThreshold(IntegrationMethod.RK4, referenceTheta);
@@ -102,7 +103,19 @@ internal static class PaperAnalysis
         int rejectedSteps = acceptedSteps - 1;
         double rejectedError = SimulateDouble(method, rejectedSteps) - referenceTheta;
 
-        Console.WriteLine(
+        Console.WriteLine(FormatThreshold(method, acceptedSteps, theta, error, rejectedSteps, rejectedError));
+    }
+
+    internal static string FormatReference(double referenceTheta)
+    {
+        return string.Create(CultureInfo.InvariantCulture,
+            $"Reference: RK4, tau={Duration / EndpointReferenceSteps:R}, theta(15)={referenceTheta:R}");
+    }
+
+    internal static string FormatThreshold(
+        IntegrationMethod method, int acceptedSteps, double theta, double error, int rejectedSteps, double rejectedError)
+    {
+        return string.Create(CultureInfo.InvariantCulture,
             $"  {method}: steps={acceptedSteps}, tau={Duration / acceptedSteps:R}, " +
             $"theta={theta:R}, error={error:R}; adjacent coarser steps={rejectedSteps}, " +
             $"error={rejectedError:R}");
@@ -186,7 +199,12 @@ internal static class PaperAnalysis
         }
 
         double finalDifference = singleState[2] - doubleState[2];
-        Console.WriteLine(
+        Console.WriteLine(FormatPrecisionComparison(method, maxDifference, finalDifference));
+    }
+
+    internal static string FormatPrecisionComparison(IntegrationMethod method, double maxDifference, double finalDifference)
+    {
+        return string.Create(CultureInfo.InvariantCulture,
             $"  {method}: max_abs_theta_difference={maxDifference:R}, " +
             $"signed_final_difference_single_minus_double={finalDifference:R}");
     }

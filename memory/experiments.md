@@ -1,6 +1,6 @@
 # Reproducing the paper’s numerical results
 
-[Program.Main](../src/CartPoleConsole/Program.cs) sends `--table5` to `PaperAnalysis.RunTable5` and `--analyse` to `PaperAnalysis.Run`. Both calculate fresh trajectories in memory. The [CSV and plot workflow](plots.md) is independent. For commands see [AGENTS.md](../AGENTS.md#checks-from-the-repository-root).
+[Program.Main](../src/CartPoleConsole/Program.cs) sends `--table5` to `PaperAnalysis.RunTable5` and `--analyse` to `PaperAnalysis.Run`. Both calculate fresh trajectories in memory and [print numbers with a decimal point](code-review.md#console-arguments-and-output) regardless of the current culture. The [CSV and plot workflow](plots.md) is independent. For commands see [AGENTS.md](../AGENTS.md#checks-from-the-repository-root).
 
 ## Common inputs
 

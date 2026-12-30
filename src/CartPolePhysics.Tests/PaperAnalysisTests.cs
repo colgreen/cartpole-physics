@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Xunit;
 using static CartPoleConsole.PaperAnalysis;
 
@@ -6,6 +7,31 @@ namespace CartPolePhysics.Tests;
 
 public class PaperAnalysisTests
 {
+    [Fact]
+    public void AnalysisUsesInvariantNumbersWithADecimalCommaCulture()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NumberDecimalSeparator = ",";
+            culture.NumberFormat.NegativeSign = "~";
+            CultureInfo.CurrentCulture = culture;
+
+            Assert.Equal("Reference: RK4, tau=5E-06, theta(15)=2.75", FormatReference(2.75));
+            Assert.Equal(
+                "  RK2: steps=4, tau=3.75, theta=2.75, error=-0.005; adjacent coarser steps=3, error=0.0125",
+                FormatThreshold(IntegrationMethod.RK2, 4, 2.75, -0.005, 3, 0.0125));
+            Assert.Equal(
+                "  Euler: max_abs_theta_difference=0.25, signed_final_difference_single_minus_double=-0.125",
+                FormatPrecisionComparison(IntegrationMethod.Euler, 0.25, -0.125));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
     [Fact]
     public void Table5CountsPassAndAdjacentCoarserCountsFail()
     {

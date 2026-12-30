@@ -2,7 +2,7 @@
 
 The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. Remaining work covers invariant analysis output and [recorder limits](#recorder-limits).
+The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. The remaining items concern [recorder limits](#recorder-limits).
 
 ## Two outputs sharing a variable
 
@@ -27,7 +27,7 @@ The [regression tests](../src/CartPolePhysics.Tests/StateTests.cs) check that th
 
 At `46b9ae0` only the first argument mattered. Both `--help` and `--table-5` created a directory with six CSVs and returned success. The command `results --analyse` replaced a test file named `results/theta-RK1-tau0_001.csv` and wrote the other five. The new tests caught all three cases.
 
-With a comma decimal separator, [`--analyse`](../src/CartPoleConsole/PaperAnalysis.cs) still mixes decimal commas with comma separators, while `--table5` and the CSVs keep decimal points.
+Both [analysis commands](../src/CartPoleConsole/PaperAnalysis.cs) now use invariant formatting. At `9e114b4`, running with a decimal comma and `~` as the negative sign changed all seven result lines of `--analyse`. With the fix, both full reports matched the original decimal-point output line for line under the same test culture. The [formatting test](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs) uses sample values to cover each line format without running the search.
 
 ## Regression tests
 
