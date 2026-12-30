@@ -22,7 +22,7 @@ if ($plots.Count -ne 2 -or $plots -cnotcontains 'eulers-method.png' -or $plots -
 }
 ```
 
-[Program.Main](../src/CartPoleConsole/Program.cs) generates six single-pole CSVs in double precision with the [Table 4 inputs](experiments.md#common-inputs). With no argument it writes in the current directory. See the [console options](../README.md#cartpoleconsole) for reports and paths starting with a dash.
+[Program.Main](../src/CartPoleConsole/Program.cs) generates six single-pole CSVs in double precision with the [Table 4 inputs](experiments.md#common-inputs). With no argument it writes in the current directory. Use `./` before a directory name that starts with a dash, as in `./--example`. Run each [report command](../README.md#cartpoleconsole) on its own.
 
 The R scripts expect the `CsvMethod` labels `RK1` for Euler and `RK4` for classical Runge–Kutta. The [recorder](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) writes `time,theta` with decimal points. Only the paper files use `useFigureTimeFormat: true`, giving three decimal places for time (s) and round-trip angles (rad). Samples include release and [every step end](#sample-times) through 15 s.
 
@@ -86,6 +86,13 @@ The step count is `Round(durationSecs / Tau)` in the model’s precision, with t
 By default all CSV columns use invariant, round-trip numbers. Reading a timestamp in the same precision recovers `sample.Time`. Adjacent times can still coincide, for example when a large `float` step index rounds to the same value as the previous one.
 
 ### Recorder examples
+
+Within `CartPoleConsole`, use the internal `SimulationExamples` class to read samples as the simulation runs.
+
+```csharp
+foreach(var sample in SimulationExamples.DoublePoleSinglePrecision().Run())
+    Console.WriteLine($"{sample.Time} s, {sample.CartVelocity} m/s");
+```
 
 Colin chose to keep these [three code examples](../src/CartPoleConsole/SimulationExamples.cs) on 30 December 2026. Each starts from rest at the origin and runs for 15 s with zero force and default parameters. The command line exports only the six figure files. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) uses the physics classes directly.
 

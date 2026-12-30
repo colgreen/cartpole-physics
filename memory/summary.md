@@ -10,7 +10,7 @@ All agreed work from [both C# reviews](code-review.md#review-status) is complete
 
 ## Using the library
 
-- **[Breaking API changes](../README.md#cartpolephysics).** Integrators retain `Memory<T>` and expose a live, writable `Span<T>`. Supply [exactly four elements for one pole or six for two](terminology.md#state). Use finite, positive [masses and pivot-to-centre distances](terminology.md#inputs-and-parameters).
+- **[Breaking API changes](terminology.md#pole-count-and-precision).** Integrators retain `Memory<T>` and expose a live, writable `Span<T>`. Supply [exactly four elements for one pole or six for two](terminology.md#state). Use finite, positive [masses and pivot-to-centre distances](terminology.md#inputs-and-parameters).
 - **Check the timestep.** [Each update](physics.md#one-update) holds the caller’s horizontal force constant. In the damped, unforced [Table 4 experiment](experiments.md#energy-in-figure-5), Euler at the default 0.01 s step added energy over 15 s. For routine simulation §6.3 recommends Heun or RK4 and a comparison at a smaller step.
 
 ## Checking the results

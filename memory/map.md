@@ -6,7 +6,7 @@ See the [summary](summary.md) for current work and [AGENTS.md](../AGENTS.md#chec
 
 | Subject | Start here | Code and tests |
 | --- | --- | --- |
-| Model and precision | [API migration](../README.md#cartpolephysics) and [generic maths](physics.md#generic-maths-for-float-and-double) | [One pole](../src/CartPolePhysics/SinglePole/) and [two poles](../src/CartPolePhysics/DoublePole/) |
+| Model and precision | [Namespaces and type arguments](terminology.md#pole-count-and-precision) and [generic maths](physics.md#generic-maths-for-float-and-double) | [One pole](../src/CartPolePhysics/SinglePole/) and [two poles](../src/CartPolePhysics/DoublePole/) |
 | State, signs and units | [Indices, properties and slices](terminology.md#state) | [One-pole state](../src/CartPolePhysics/SinglePole/CartSinglePolePhysics.cs) and [two-pole state](../src/CartPolePhysics/DoublePole/CartDoublePolePhysics.cs) |
 | State storage and performance | [Storage checks](terminology.md#state-storage-checks), [x64 inlining](terminology.md#what-changed-in-the-generated-x64) and [cost of named access](terminology.md#cost-of-named-access) | [Length check](../src/CartPolePhysics/StateValidation.cs) and [state tests](../src/CartPolePhysics.Tests/StateTests.cs) |
 | Physical parameters | [Masses, distances and damping](terminology.md#inputs-and-parameters) and [checks at construction](code-review.md#mass-and-distance-checks) | [Validation](../src/CartPolePhysics/ParameterValidation.cs) and [argument tests](../src/CartPolePhysics.Tests/EquationParameterTests.cs) |

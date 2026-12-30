@@ -35,7 +35,7 @@ All five [solution](../src/CartPolePhysics.slnx) projects set `<Nullable>enable<
 
 ### NuGet package
 
-**Before publishing**, supply the metadata and choose a distinct version for the [breaking API changes](../README.md#cartpolephysics). The default package has version `1.0.0`, description `Package Description` and no readme. No package was published.
+**Before publishing**, supply the metadata and choose a distinct version for the [breaking API changes](terminology.md#pole-count-and-precision). The default package has version `1.0.0`, description `Package Description` and no readme. No package was published.
 
 At `91ab1c4` a local consumer restored the Release package in isolation. Its DLL matched the Release build byte for byte.
 

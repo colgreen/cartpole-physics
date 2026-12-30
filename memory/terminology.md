@@ -4,7 +4,7 @@
 
 Under [CartPolePhysics](../src/CartPolePhysics/), the namespace selects the model and the type argument selects the arithmetic. For example, `CartDoublePolePhysicsRK2<float>` advances two poles with Heun’s method in single precision. `CartSinglePolePhysicsRK4<double>` advances one pole with RK4 in double precision.
 
-See the [migration notes](../README.md#cartpolephysics) for namespaces and signatures. The [state](#state) and [parameter](#inputs-and-parameters) tables below give the units and signs.
+Earlier versions used the namespace suffixes `.DoublePrecision` and `.SinglePrecision`. Drop the suffix, add `<double>` or `<float>` respectively to the class name and rebuild callers for the [new state signatures](#live-state-and-snapshots).
 
 ## State
 
@@ -23,9 +23,9 @@ An angle of 0 is upright, π/2 points right and π points down. **Unwrapped** me
 
 ### Live state and snapshots
 
-The integrator retains the supplied `Memory<T>` or allocates a zero-filled array. `State` returns a [writable span](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.span?view=net-10.0) over those elements. Named properties read and write the same slots. Each `Update` takes the span once and changes it in place.
+The integrator retains the supplied `Memory<T>` or allocates a zero-filled array. `State` returns a [writable span](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.span?view=net-10.0) over those elements. Derived classes use `State` in place of the former `_state` array. Named properties read and write the same slots. Each `Update` takes the span once and changes it in place.
 
-- For a whole array, pass the array directly. [The conversion is implicit](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.op_implicit?view=net-10.0).
+- Pass a whole array directly. [The conversion is implicit](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.op_implicit?view=net-10.0). Assign a collection expression to a typed array first.
 - For part of a buffer, pass `buffer.AsMemory(offset, 4)` or `buffer.AsMemory(offset, 6)`. [`CalcAccelerations`](physics.md#equations-of-motion) reads a `ReadOnlySpan<T>`. Pass `physics.State` or use `AsSpan` with the same offset and length.
 - Keep [borrowed storage](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines) valid until you finish using the simulation and any views. Use `physics.State.ToArray()` for a snapshot. Taking a range of an array such as `buffer[..4]` also copies the elements.
 
