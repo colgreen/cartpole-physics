@@ -79,11 +79,7 @@ In a local [repeat of §6.4](#precision-comparison) on Windows x64 (.NET 10.0.16
 
 ### Precision report tests
 
-The [formatting test](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L13-L36) supplies the signed difference itself. At `91ab1c4`, reversing the subtraction in `PrintPrecisionComparison` passed all 109 Release tests while reversing all three signs in `--analyse`. A trial caught this by running the whole report through [RunConsole](../src/CartPolePhysics.Tests/ConsoleArgumentTests.cs#L72-L92) and comparing it with separate simulations.
-
-The [three tests added in `0ca4da5`](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L38-L77) call `MeasurePrecisionDifference` directly to avoid the [endpoint search](#why-the-older-search-differs). They pair [recorder samples](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) by step index from separate runs of the named method in each precision. Both columns matched exactly before rounding on the same machine and runtime.
-
-All three tests failed in each of two Release copies. One reversed the subtraction. The other replaced the running maximum with the final absolute difference.
+The [formatting test](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L13-L36) takes a precomputed difference, so it missed a reversed subtraction in a trial at `91ab1c4`. The [three tests added in `0ca4da5`](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L38-L77) call `MeasurePrecisionDifference` directly, skipping the [endpoint search](#why-the-older-search-differs). They pair `float` and `double` [recorder samples](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) by step index and compare both columns exactly before rounding in the same process. All three caught a reversed subtraction and use of the final absolute difference in place of the peak.
 
 ## Energy in Figure 5
 

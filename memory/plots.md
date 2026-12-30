@@ -105,39 +105,26 @@ The standard `#region` around `InitializeComponent` in [Form1.Designer.cs](../sr
 
 ### Graph samples
 
-Each curve has 1,501 points. Sample zero preserves the release. Sample `i` copies the state after `i` updates at `i × Tau` seconds, so the last point is at 15 s. The old loop overwrote the release and labelled each updated state one step early.
+Each curve has 1,501 points. Sample zero preserves the release. Sample `i` copies the state after `i` updates at `i × Tau` seconds, ending at 15 s. Before [`cf00313`](map.md#earlier-commit-references) the loop overwrote the release and labelled every update one step early.
 
 The [xUnit test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs) compiles the same sampler without Windows Forms. It checks release, the first pole angle of π/2 + 0.000735 rad at 0.01 s (absolute tolerance 10⁻¹² rad), and the 15 s endpoint. It checks every time against `i / 100` within 10⁻¹² s and all four values exactly against a separate run of the same integrator. This tests sampling and state selection, leaving the accuracy of the integrator to other checks.
 
 ### Curves and scales
 
-The [Windows app](../README.md#cartpolewinforms) groups the [state variables](terminology.md#state) by unit. One panel shows both pole angles (slots 2 and 4, rad), one shows cart position (slot 0, m) and one shows cart velocity (slot 1, m/s). ZedGraph fits the vertical scales independently. Time zoom and pan are linked. `AlignTimeAxes` reserves the widest axis labels across all panels so changes in decimal places do not shift one plot sideways.
+The [Windows app](../README.md#cartpolewinforms) gives each unit its own scale and panel. The panels show [both pole angles](terminology.md#state) (slots 2 and 4, rad), cart position (slot 0, m) and cart velocity (slot 1, m/s). A single plot with three vertical axes showed the full ranges but made cart position hard to distinguish from the first pole angle. The panels share time zoom and pan.
 
 On 29 December 2026 Colin chose to keep cart velocity and correct the README. The [first README](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/README.md#cartpolewinforms) described pole angular velocity. At that revision the [form](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/CartPoleWinForms/Form1.cs) already plotted [cart velocity](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/CartPolePhysics/Double/CartSinglePolePhysics.cs), then in slot 2. The index change in `358fb9f` and the two-pole change in `b91d681` retained that quantity. The original intent is uncertain.
 
 ### Display checks
 
-The [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) construct `Form1` offscreen. They check every curve against the same simulation and tolerances as the sampler test, verify labels and axis limits, and compare both plot edges to within one pixel after resizing, rectangle zoom and undo. Run both [test projects](../AGENTS.md#checks-from-the-repository-root) when changing the graph.
+The [offscreen Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) check every point against the same simulation and tolerances as the [sampler test](#graph-samples), verify labels and limits, and compare both plot edges to within one pixel after resizing, rectangle zoom and undo. Run [both test projects](../AGENTS.md#checks-from-the-repository-root) after changing the graph.
 
-Local Windows Release checks on 29 December 2026 gave these results for the 1,501 samples per curve above. The old limits are from `cf00313`, after the timing fix. Cart velocity then shared the pole angle axis.
-
-| Series | Measured range | Old limits | Samples clipped before | Samples clipped now |
-| --- | --- | --- | ---: | ---: |
-| Cart position | −0.02947 to 0.08683 m | 0 to 0.025 m | 1,268 | 0 |
-| Cart velocity | −0.25043 to 0.24681 m/s | 1 to 5 rad | 1,501 | 0 |
-
-Both angles fit their scale. At 96 DPI the traces fit at seven window sizes, including the minimum client area of 480 × 350 pixels. Smaller windows left too little space for velocity labels. The 29 December check found identical time ranges and plot edges aligned within one pixel after zooming and panning from each panel. Undo restored the full 0–15 s interval. See the [later rectangle zoom check](#rectangle-zoom).
+At `cf00313` fixed limits clipped most cart positions and every velocity sample in the [WinForms run](#winforms-graph). Separate scales showed all samples on 29 December 2026. At 96 DPI, windows below the 480 × 350 px minimum client size left too little room for velocity labels.
 
 ### Rectangle zoom
 
-**Fixed in `3ad1666`.** [Form1](../src/CartPoleWinForms/Form1.cs#L47-L59) calls [AlignTimeAxes](../src/CartPoleWinForms/Form1.cs#L91-L110) on each pane’s `AxisChangeEvent` as well as on zoom and resize. In [ZedGraph 5.2.1](https://www.nuget.org/packages/ZedGraph/5.2.1), [`IsSynchronizeXAxes`](https://zedgraph.github.io/v5.2/api/ZedGraph.ZedGraphControl.html#ZedGraph_ZedGraphControl_IsSynchronizeXAxes) matches their ranges. Aligning the chart edges also requires measuring the final tick labels.
+[ZedGraph 5.2.1](https://www.nuget.org/packages/ZedGraph/5.2.1) synchronises time ranges with [`IsSynchronizeXAxes`](https://zedgraph.github.io/v5.2/api/ZedGraph.ZedGraphControl.html#ZedGraph_ZedGraphControl_IsSynchronizeXAxes). To align the plot edges, [`AlignTimeAxes`](../src/CartPoleWinForms/Form1.cs#L91-L110) also reserves space for the widest tick labels across all panels.
 
-The earlier record gives no zoom gesture or coordinates. On 30 December 2026 at `91ab1c4`, a shallow rectangle zoom broke the one-pixel tolerance. To reproduce it with the same [simulation](#winforms-graph) on Windows at 96 DPI, initialise as in [Program](../src/CartPoleWinForms/Program.cs) on an STA thread.
+**Keep [both event handlers](../src/CartPoleWinForms/Form1.cs#L47-L59).** On .NET 11.0.1 a shallow drag raised [`ZoomEvent`](https://zedgraph.github.io/v5.2/api/ZedGraph.ZedGraphControl.html#ZedGraph_ZedGraphControl_ZoomEvent) with the old `f2` labels, then [`AxisChangeEvent`](https://zedgraph.github.io/v5.2/api/ZedGraph.GraphPane.html#ZedGraph_GraphPane_AxisChangeEvent) with the wider `f3` labels. Wheel zoom reversed the order. Undo raised only `ZoomEvent`.
 
-- Set the client area to 800 × 450 px. Call `DrawToBitmap`, drag with the left button from (361, 206) to (461, 215) in the position panel and render again. Its 6 s grid line stayed at x ≈ 87 px on repaint, versus 79 px elsewhere.
-- Use fresh forms at 480 × 350, 640 × 400, 800 × 450 and 1280 × 720. In each panel start 40% across and down the chart rectangle, truncating to integer coordinates. Drag 100 px right and 9 or 30 px down. At least one edge missed tolerance in 18 of 24 cases.
-- Wheel zoom (one or twenty +120 events), middle-button pan by the same offsets and undo after rectangle zoom each passed all 24 cases. This could explain the earlier result.
-
-The [offscreen regression test](../src/CartPoleWinForms.Tests/GraphScaleTests.cs#L86-L133) failed by 8.02 px before the fix. It checks both edges and the shared limits after the 800 × 450 drag and verifies undo restores them. After the fix, all 24 cases per gesture in Release (.NET 10.0.16, 96 DPI) had identical time limits and less than 0.001 px spread at either edge, including after repaint and undo. Both the initial and restored images in the 800 × 450 case matched the original initial image byte for byte.
-
-**Why keep both events?** On .NET 11.0.1 the form and a plain 800 × 450 control with one pane (x range 0–15, y range −0.05–0.10) showed the same sequence offscreen. For the drag, [`ZoomEvent`](https://zedgraph.github.io/v5.2/api/ZedGraph.ZedGraphControl.html#ZedGraph_ZedGraphControl_ZoomEvent) saw the new range with the old `f2` labels, then [`AxisChangeEvent`](https://zedgraph.github.io/v5.2/api/ZedGraph.GraphPane.html#ZedGraph_GraphPane_AxisChangeEvent) saw `f3`. A +120 wheel step at the same point reversed the event order. Undoing either with `ZoomOut` raised `ZoomEvent` without `AxisChangeEvent`.
+The 29 December check found the panels aligned after zoom and pan but recorded no gesture. On 30 December at `91ab1c4`, wheel zoom and pan passed while a [100 × 9 px drag in the position panel](../src/CartPoleWinForms.Tests/GraphScaleTests.cs#L86-L133) gave an 8.02 px mismatch at 800 × 450 px. After `3ad1666` the panels stayed within one pixel through repaint and undo at all four sizes tested (Windows Release, .NET 10.0.16, 96 DPI).

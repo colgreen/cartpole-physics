@@ -25,12 +25,12 @@ See the [summary](summary.md) for current work and [AGENTS.md](../AGENTS.md#chec
 | Streaming samples and CSV | [Recording in both precisions](plots.md#console-sampling-options) and [example setups](plots.md#recorder-examples) | [One pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs), [two poles](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) and [CSV tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) |
 | Sample times | [Rounding and duration](plots.md#sample-times) and [recorder limits](code-review.md#recorder-limits) | [Step count](../src/CartPoleConsole/SimulationSampling.cs) and [sampling tests](../src/CartPolePhysics.Tests/SimulationSamplingTests.cs) |
 | WinForms simulation | [Two-pole setup](plots.md#winforms-graph) and [sample times](plots.md#graph-samples) | [Sampler](../src/CartPoleWinForms/GraphSimulation.cs) and [sampling test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs) |
-| WinForms display | [Curves and scales](plots.md#curves-and-scales), [rectangle zoom and undo](plots.md#rectangle-zoom) and [completed plan](plans/archive/winforms-graph.md) | [Form](../src/CartPoleWinForms/Form1.cs) and [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) |
+| WinForms display | [Curves and scales](plots.md#curves-and-scales) and [rectangle zoom and undo](plots.md#rectangle-zoom) | [Form](../src/CartPoleWinForms/Form1.cs) and [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) |
 
 ## C# reviews
 
 - [Review status](code-review.md#review-status) covers both reviews, agreed fixes and the deferred exporter change. See [commands and formatting](code-review.md#console-arguments-and-output), [regression tests](code-review.md#regression-tests) and [input limits](code-review.md#parameter-and-sampling-limits).
-- [Verification](verification.md) gives [test counts by revision](verification.md#windows-builds-and-tests), [console and figure checks](verification.md#console-and-figures) and [independent physics checks](verification.md#physics-checks-outside-the-test-suite).
+- [Verification](verification.md) gives [Windows build and test results](verification.md#windows-builds-and-tests), [console and figure checks](verification.md#console-and-figures) and [independent physics checks](verification.md#physics-checks-outside-the-test-suite).
 
 ## Build settings
 

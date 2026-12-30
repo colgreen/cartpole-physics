@@ -4,24 +4,16 @@ Run the [repository checks](../AGENTS.md#checks-from-the-repository-root) from t
 
 ## Windows builds and tests
 
-All tests passed in both Debug and Release at each revision. Counts are per configuration. [CartPolePhysics.Tests](../src/CartPolePhysics.Tests/CartPolePhysics.Tests.csproj) compiles the [graph sampler](../src/CartPoleWinForms/GraphSimulation.cs) directly, so it can run without Windows Forms. [CartPoleWinForms.Tests](../src/CartPoleWinForms.Tests/CartPoleWinForms.Tests.csproj) exercises the [form offscreen](plots.md#winforms-graph) on Windows.
+At `98794c2` (same source, tests and figures as `0ca4da5`), Debug and Release built without warnings under the repository settings. All 117 tests passed in each configuration.
 
-| Revision | Change | Physics, console and sampler | WinForms | Total |
-| --- | --- | ---: | ---: | ---: |
-| `26c62d3` | Start of the first review | 64 | 5 | 69 |
-| `91ab1c4` | Start of the second review | 104 | 5 | 109 |
-| `3ad1666` | [Rectangle zoom and undo](plots.md#rectangle-zoom) | 104 | 6 | 110 |
-| `0ca4da5`, `98794c2` | [Hinge damping](code-review.md#two-pole-damping-tests) and [precision report](experiments.md#precision-report-tests) | 111 | 6 | 117 |
+- [CartPolePhysics.Tests](../src/CartPolePhysics.Tests/CartPolePhysics.Tests.csproj) runs 111 tests. It compiles the [graph sampler](../src/CartPoleWinForms/GraphSimulation.cs) directly so it can run without Windows Forms.
+- [CartPoleWinForms.Tests](../src/CartPoleWinForms.Tests/CartPoleWinForms.Tests.csproj) runs six [offscreen tests](plots.md#winforms-graph) on Windows.
 
-From `91ab1c4` through `98794c2`, both configurations built without warnings under the repository settings. The last two revisions have identical source, tests and figure files.
-
-The seven new Release cases at `0ca4da5` also passed with `DOTNET_EnableHWIntrinsic=0` and `DOTNET_TieredCompilation=0` in separate .NET 10.0.16 runs, and with `DOTNET_ROLL_FORWARD=LatestMajor` on .NET 11.0.1. Each precision test compares simulations within one process.
+The seven [hinge damping](code-review.md#two-pole-damping-tests) and [precision report](experiments.md#precision-report-tests) cases at `0ca4da5` also passed in separate Release runs with `DOTNET_EnableHWIntrinsic=0`, `DOTNET_TieredCompilation=0` and, on .NET 11.0.1, `DOTNET_ROLL_FORWARD=LatestMajor`.
 
 ## Console and figures
 
-The Release console at `26c62d3`, `91ab1c4`, `0ca4da5` and `98794c2` reproduced [§6.2, Table 5](experiments.md#table-5) of the 7 December 2026 paper, including all three adjacent failures. The [older endpoint search](experiments.md#why-the-older-search-differs) and [§6.4 precision comparison](experiments.md#precision-comparison) also matched the recorded results. The complete Release output of `--table5` and `--analyse` at `0ca4da5` matched `3ad1666` line for line.
-
-The [figure comparison](plots.md#compare-with-the-tracked-files) used fresh directories. All six CSVs matched the tracked files after normalising line endings and both PNGs matched byte for byte.
+The Release console reproduced [§6.2, Table 5](experiments.md#table-5) of the 7 December 2026 paper, including all three adjacent failures. The [endpoint search](experiments.md#why-the-older-search-differs) and [§6.4 precision comparison](experiments.md#precision-comparison) matched the recorded results. The [figure comparison](plots.md#compare-with-the-tracked-files) matched all six CSVs after line ending normalisation and both PNGs byte for byte.
 
 ## Project settings
 
@@ -35,25 +27,23 @@ The library leaves XML generation off by default. An unclosed tag can cause the 
 dotnet build src/CartPolePhysics -c Release -p:GenerateDocumentationFile=true -warnaserror
 ```
 
-Both reviews passed this check. After `46b9ae0`, clean Debug and Release builds generated no project XML files unless requested.
+Both reviews passed this check. Clean builds of the solution generate no project XML files by default.
 
 ### Nullable reference types
 
 All five [solution](../src/CartPolePhysics.sln) projects set `<Nullable>enable</Nullable>` in Debug and Release. Callers can still pass null at runtime. The [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) cover null equations and null arrays converted to [empty state memory](terminology.md#live-state-and-snapshots).
 
-At [`c204287`](map.md#earlier-commit-references) on 30 December 2026, `dotnet build src/CartPolePhysics.sln -c Release -t:Rebuild -warnaserror` produced no warnings. All 57 physics and sampler tests and 5 WinForms tests passed.
-
 ### NuGet package
 
 **Before publishing**, supply the metadata and choose a distinct version for the [breaking API changes](../README.md#cartpolephysics). The default package has version `1.0.0`, description `Package Description` and no readme. No package was published.
 
-At `31d8232`, `dotnet pack src/CartPolePhysics.sln -c Release` produced three packages. The tests already disabled packaging. After `46b9ae0`, only the library package remained in both configurations. At `91ab1c4`, a local consumer restored the Release package in isolation and its DLL matched the Release build byte for byte.
+At `91ab1c4` a local consumer restored the Release package in isolation. Its DLL matched the Release build byte for byte.
 
 ### Build diagnostics
 
-The optional `latest-recommended` analyzers flagged protected fields, the paper’s parameter names and deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming public parameters would break named arguments. At `91ab1c4` the 15 analyzer warnings also included disposal in two test fixtures.
+The optional `latest-recommended` analyzers flagged protected fields, parameter names from the paper, deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs) and test fixture disposal. Renaming public parameters would break named arguments.
 
-The test runner can report a fallback to a private temporary directory when `VSTEST_ARTIFACTS_DIRECTORY` is missing. Changing only `Microsoft.NET.Test.Sdk` from 18.0.1 to 18.13.0 in both test projects reproduced the notice under SDK 11.0.101. It also appeared in passing runs at `91ab1c4` and `98794c2`.
+When `VSTEST_ARTIFACTS_DIRECTORY` is missing, passing tests can report a fallback to a private temporary directory. Under SDK 11.0.101, upgrading `Microsoft.NET.Test.Sdk` from 18.0.1 to 18.13.0 alone left the notice in place.
 
 ## Physics checks outside the test suite
 

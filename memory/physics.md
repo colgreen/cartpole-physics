@@ -51,7 +51,7 @@ Comparing [`a3cf0a2` with `57be734`](map.md#earlier-commit-references), all 12 c
 
 #### Allocation check
 
-With the [zero-force inputs](terminology.md#zero-force-comparison), warm up each instance for 15,000 steps, reset the array and measure the next run. On Windows x64 with .NET 10.0.16 in Release, `GC.GetAllocatedBytesForCurrentThread()` showed no managed allocation during any of the 12 update loops. Timings at `d1492e3` varied with warm-up and .NET tiered compilation. They showed no consistent speed advantage for sharing the derivative calculation.
+Using the [zero-force inputs](terminology.md#zero-force-comparison), warm up for 15,000 steps and reset the array. On Windows x64 (.NET 10.0.16, Release), `GC.GetAllocatedBytesForCurrentThread()` showed no managed allocation in any of the 12 update loops. Sharing the derivative calculation gave no consistent speedup.
 
 ### Generic maths for float and double
 
@@ -67,11 +67,9 @@ T threeQuarters = three / four;
 
 `T.CreateChecked(3 / 4)` converts integer zero. Likewise `T.CreateChecked(0.01f)` carries float rounding into the [double timestep](#one-update).
 
-**Local checks.** On Windows x64 with .NET 10.0.16 in Release, the generic implementation reproduced both [console reports](experiments.md) from `57be734` in full.
+**Local checks.** On Windows x64 (.NET 10.0.16, Release), generic maths reproduced both [console reports](experiments.md) from `57be734`. Replacing separate sine and cosine calls in `0c0fa46` with one `T.SinCos` per angle preserved all 12 [state traces](#alternating-force-check) bit for bit. Both reports and all six [CSVs](plots.md#reproduce-the-figures) were unchanged. Timings showed no consistent speedup.
 
-- **Sine and cosine.** Each model calls `T.SinCos` once per angle in radians. Replacing the separate calls in `0c0fa46` preserved the order of subsequent operations. All 12 [state traces](#alternating-force-check) matched bit for bit. Both [console reports](experiments.md) and all six [CSVs](plots.md#reproduce-the-figures) were unchanged. Earlier timings showed no consistent speed advantage.
-- **Generated code.** With `DOTNET_JitDisasm=CalcAccelerations` and `DOTNET_TieredCompilation=0`, both models and precisions used 3, 4 and 0.75 directly. With tiering enabled, Tier 0 called `CreateChecked`. Warmed Tier 1 single-pole code used the same constants as `static readonly T` fields, with different registers and instruction order. Three timing runs showed no consistent advantage for fields. In a separate trial at `57be734`, `MultiplyAdd<T>` matched the original overloads instruction for instruction with tiering off.
-- **Precomputation.** A single-pole prototype used static fields and computed `three / (four * r)` once in the constructor, saving one division per call. It passed the 13 original tests and reproduced the traces, reports and CSVs exactly. With the [§6.3 damping inputs](#worked-checks) at `r` = 0.5, 0.25, 0.3 and 0.05 m, both instantaneous accelerations matched bit for bit in each precision. The library keeps the coefficient visible in the equations.
+With tiering off, `DOTNET_JitDisasm=CalcAccelerations` showed constants 3, 4 and 0.75 directly in both models and precisions. Tier 0 called `CreateChecked`, but static fields gave no consistent speedup in warmed code. Precomputing `three / (four * r)` saved a division in a single-pole trial and passed the numerical checks. The library keeps the coefficient visible for comparison with the paper.
 
 ## Worked checks
 
@@ -103,9 +101,9 @@ Its damping moment of 0.004 N m contributes `(3/4) × 0.004 / 0.25 = 0.012` N to
 
 ### Independent checks for the integrators
 
-In a disposable copy of `d1492e3`, all 13 tests still passed after replacing the last `_k4[i]` with `_k3[i]` in the two-pole double-precision RK4 sum. The timestep test compares three instances of the same method, so the mistake affected all three equally. The [generic implementation](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) uses the correct fourth stage.
+The timestep test compares instances of the same method. At `d1492e3` it missed a deliberate substitution of `_k3[i]` for the final `_k4[i]` in [two-pole RK4](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) in double precision. Both independent checks below caught it at `57be734`.
 
-The [integrator tests](../src/CartPolePhysics.Tests/IntegratorTests.cs) exercise both pole counts, both precisions and all three methods. They use two local scenarios based on [the 7 December 2026 paper, (48)–(51) and §§6.2–6.3](map.md#paper-and-review-records). Use a 1 kg cart, a 0.5 kg pole with `r = 0.5` m and optionally a second of 0.25 kg with `r2 = 0.25` m. Set all damping to zero and `g = 2` m/s². Against the unmodified library at `57be734` the original 24 constant-acceleration and centre-of-mass cases passed. Repeating the deliberate RK4 mistake in a disposable copy failed just the two affected cases.
+The [integrator tests](../src/CartPolePhysics.Tests/IntegratorTests.cs) cover both pole counts, both precisions and all three methods. These local cases use [the 7 December 2026 paper, (48)–(51) and §§6.2–6.3](map.md#paper-and-review-records). Use a 1 kg cart, a 0.5 kg pole with `r = 0.5` m and optionally a second of 0.25 kg with `r2 = 0.25` m. Set all damping to zero and `g = 2` m/s².
 
 **Constant acceleration.** The poles can keep a fixed tilt when `g sin(θ) = a cos(θ)`. Set `a = g` and each pole to π/4 rad with zero angular velocity. Start the cart at 0 m moving right at 0.5 m/s. Apply total mass times `a`, hence +3 N or +3.5 N respectively.
 
