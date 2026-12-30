@@ -2,7 +2,7 @@
 
 ## Review status
 
-Both reviews on 30 December 2026 covered all five [projects](../src/CartPolePhysics.sln). All agreed work is complete.
+Both reviews on 30 December 2026 covered all five [projects](../src/CartPolePhysics.slnx). All agreed work is complete.
 
 - **First review, `26c62d3` to `91ab1c4`.** The [shared output](#two-outputs-sharing-a-variable), [cart drag](#two-pole-cart-drag), [input limits](#parameter-and-sampling-limits), [packaging](verification.md#project-settings), [console](#console-arguments-and-output) and [Table 5](#table-5-tests) changes followed the findings in `8015682`.
 - **Second review, `91ab1c4` to `0ca4da5`.** This led to the [rectangle zoom fix](plots.md#rectangle-zoom) and tests for [default hinge damping](#two-pole-damping-tests) and the [precision report](experiments.md#precision-report-tests).

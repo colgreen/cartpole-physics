@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="CartPoleConsole/CartPoleConsole.csproj" />
+  <Project Path="CartPolePhysics.Tests/CartPolePhysics.Tests.csproj" />
+  <Project Path="CartPolePhysics/CartPolePhysics.csproj" />
+  <Project Path="CartPoleWinForms.Tests/CartPoleWinForms.Tests.csproj" />
+  <Project Path="CartPoleWinForms/CartPoleWinForms.csproj" />
+</Solution>

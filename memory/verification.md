@@ -31,7 +31,7 @@ Both reviews passed this check. Clean builds of the solution generate no project
 
 ### Nullable reference types
 
-All five [solution](../src/CartPolePhysics.sln) projects set `<Nullable>enable</Nullable>` in Debug and Release. Callers can still pass null at runtime. The [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) cover null equations and null arrays converted to [empty state memory](terminology.md#live-state-and-snapshots).
+All five [solution](../src/CartPolePhysics.slnx) projects set `<Nullable>enable</Nullable>` in Debug and Release. Callers can still pass null at runtime. The [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) cover null equations and null arrays converted to [empty state memory](terminology.md#live-state-and-snapshots).
 
 ### NuGet package
 
