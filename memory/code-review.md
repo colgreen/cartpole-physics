@@ -2,7 +2,7 @@
 
 The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-The [two-pole output bug](#two-outputs-sharing-a-variable) is fixed and the tests now cover [cart drag](#two-pole-cart-drag). The next recommendation is to prevent [unintended CSV writes](#console-arguments-and-output), then add [tests for Table 5](#regression-tests). The [numerical checks](#verification) found no error in the built-in integrators.
+The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. Remaining work covers [Table 5 tests](#regression-tests), invariant analysis output and [recorder limits](#recorder-limits).
 
 ## Two outputs sharing a variable
 
@@ -23,9 +23,11 @@ The [regression tests](../src/CartPolePhysics.Tests/StateTests.cs) check that th
 
 ## Console arguments and output
 
-[Program.Main](../src/CartPoleConsole/Program.cs) only inspects the first argument. In an empty working directory, `--help` and `--table-5` each created a directory with six CSVs and returned success. With a test file named `results/theta-RK1-tau0_001.csv`, `results --analyse` replaced that file, wrote the other five and returned success. [Overwriting on a valid export](plots.md#reproduce-the-figures) is documented.
+[Program.Main](../src/CartPoleConsole/Program.cs) now handles `--help` without writing files. Unknown switches, blank paths and extra arguments give usage on standard error and exit code 1 before any export. The [command-line tests](../src/CartPolePhysics.Tests/ConsoleArgumentTests.cs) run the console in isolated directories. They check exit status and file contents, including [overwrites on valid exports](plots.md#reproduce-the-figures) in the current directory, a path with spaces and `./--example`.
 
-Handle help explicitly and reject extra arguments and unknown switches before opening files. Keep the zero-argument and single-directory forms. A path such as `./--example` can still name a directory starting with dashes. Test both exit status and preservation of an existing file. For reproducible reports, also use invariant number formatting in [`--analyse`](../src/CartPoleConsole/PaperAnalysis.cs). With a comma decimal separator that report mixes decimal commas with comma separators, while `--table5` and the CSVs keep decimal points.
+At `46b9ae0` only the first argument mattered. Both `--help` and `--table-5` created a directory with six CSVs and returned success. The command `results --analyse` replaced a test file named `results/theta-RK1-tau0_001.csv` and wrote the other five. The new tests caught all three cases.
+
+With a comma decimal separator, [`--analyse`](../src/CartPoleConsole/PaperAnalysis.cs) still mixes decimal commas with comma separators, while `--table5` and the CSVs keep decimal points.
 
 ## Regression tests
 
@@ -79,7 +81,7 @@ The test runner reported a fallback to a private temporary directory because `VS
 
 ## Verification
 
-- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed. Including the parameter tests, Debug and Release each passed 72 physics, console and sampler tests and five offscreen graph tests. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
+- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed. See the [summary](summary.md#current-position) for the current test count. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
 - [Table 5](experiments.md#table-5) matched the 7 December 2026 paper, including all three adjacent failures. The [older search](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) matched the recorded results. All six [CSVs](plots.md#reproduce-the-figures) matched after normalising line endings. Both PNGs matched byte for byte.
 - For the [two-pole fix](#two-outputs-sharing-a-variable), use the [alternating-force inputs](physics.md#sharing-the-derivative-calculation) for (48)–(51) and §6.3. On both .NET 10.0.16 and 11.0.1, states before and after the fix matched bit for bit at release and after every 0.001 s step through 2 s, across both pole counts, both precisions and all three methods. Verify which DLL each run loads. In a first attempt MSBuild selected a saved copy under the comparison project ahead of its `HintPath`.
 - At the start of each of those 2,000 steps, use the computed accelerations to reconstruct each rod's centre acceleration from (5)–(6), adding cart acceleration horizontally. Calculate the hinge force from mass times acceleration and gravity. Check horizontal force balance for the system and the moment about each rod's centre with inertia `mr²/3`, including damping. Using double arithmetic for these checks, the absolute residuals stayed below 10⁻⁵ N and 10⁻⁵ N m for `float`, and 10⁻¹¹ N and 10⁻¹¹ N m for `double`. These local tolerances test the equations at the sampled states. They do not bound trajectory error.

@@ -6,13 +6,13 @@ The [map](map.md) connects the paper, code, tests and data. Start with [terminol
 
 ## Current position
 
-No plan items remain open.
+The remaining [code review](code-review.md) work covers Table 5 tests, invariant `--analyse` output and recorder limits. Keep the paper CSV format, use round-trip timestamps elsewhere and confine forward sampling requirements to the console recorders.
 
 Both equations classes now [check masses and pivot distances](code-review.md#mass-and-distance-checks) once at construction. Values must be finite and positive. Callers can reuse one equations instance across simulations.
 
-Two-pole `CalcAccelerations` now gives the correct second pole acceleration when the caller [reuses an output variable](code-review.md#two-outputs-sharing-a-variable). The [console argument issue](code-review.md#console-arguments-and-output) remains open. Pass `--table5` or `--analyse` alone. A directory followed by an option still writes CSVs.
+Two-pole `CalcAccelerations` now gives the correct second pole acceleration when the caller [reuses an output variable](code-review.md#two-outputs-sharing-a-variable).
 
-The [console](plots.md#reproduce-the-figures) uses one method choice for the integrator and filename and streams each CSV row. The [three extra examples](plots.md#console-sampling-options) use the same generic recorders for `float` and `double`.
+The [console](plots.md#reproduce-the-figures) now supports `--help` and [rejects invalid arguments](code-review.md#console-arguments-and-output) before writing. **Valid exports still overwrite files with matching names.** The [three extra examples](plots.md#console-sampling-options) use the same generic recorders for `float` and `double`.
 
 Both models expose [writable state properties](terminology.md#state). [JIT and timing checks](terminology.md#cost-of-named-access) found no consistent slowdown in `Update`. The paper analysis keeps a live span for repeated reads. All five projects enable [nullable reference types](map.md#nullable-reference-types).
 
@@ -25,4 +25,4 @@ The [WinForms graph](plots.md#winforms-graph) work is complete. The app shows bo
 - **Use `--table5` for the [7 December 2026 paper](map.md#paper-and-review-records).** It checks every step end and finds 1,053 Heun steps. The [older search in `--analyse`](experiments.md#why-the-older-search-differs) checks only the final angle and accepts 426.
 - **Timestep choice matters.** With damping and no applied force, Euler at the default 0.01 s step added 0.43918 J over 15 s in the Table 4 experiment. For routine use the paper recommends Heun or RK4 and a [check at a smaller step](experiments.md#energy-in-figure-5).
 
-On 30 December 2026 the [Windows Release build](../AGENTS.md#checks-from-the-repository-root) succeeded and all 77 tests passed in Debug and Release. They cover [the physics](physics.md#what-the-tests-establish), [console CSVs](plots.md#console-sampling-options) and [Windows graph](plots.md#winforms-graph). All 12 [simulation variants](code-review.md#mass-and-distance-checks) matched `07c68e0` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). The [review](code-review.md#verification) also verified all six CSVs and both paper figures against the tracked files.
+On 30 December 2026 the [Windows checks](../AGENTS.md#checks-from-the-repository-root) passed in Debug and Release, including all 90 tests of [the physics](physics.md#what-the-tests-establish), [console](plots.md#console-sampling-options) and [Windows graph](plots.md#winforms-graph). All 12 [simulation variants](code-review.md#mass-and-distance-checks) matched `07c68e0` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). The [review](code-review.md#verification) also verified all six CSVs and both paper figures against the tracked files.

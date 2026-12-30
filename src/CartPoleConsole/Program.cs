@@ -11,23 +11,57 @@ internal static class Program
     // The enum names also appear in the filenames read by the R scripts.
     private enum CsvMethod { RK1, RK4 }
 
-    static void Main(string[] args)
+    private const string Usage = """
+        Usage: CartPoleConsole [output-directory]
+               CartPoleConsole --table5
+               CartPoleConsole --analyse
+               CartPoleConsole --help
+
+        With no arguments, write the six figure CSVs in the current directory.
+        Exports overwrite files with the same names. Use ./--example for a directory starting with a dash.
+        --table5   Reproduce the paper's Table 5 timestep search.
+        --analyse  Run the endpoint search and compare single and double precision.
+        --help     Show this help.
+        """;
+
+    static int Main(string[] args)
     {
-        Console.WriteLine("Cart and Pole Model Simulator");
+        if(args.Length > 1)
+            return UsageError("Expected at most one argument.");
 
-        if(args.Length > 0 && args[0] == "--table5")
+        string arg = args.Length == 0 ? Directory.GetCurrentDirectory() : args[0];
+        const string title = "Cart and Pole Model Simulator";
+        switch(arg)
         {
-            PaperAnalysis.RunTable5();
-            return;
-        }
+            case "--help":
+                Console.WriteLine(Usage);
+                break;
+            case "--table5":
+                Console.WriteLine(title);
+                PaperAnalysis.RunTable5();
+                break;
+            case "--analyse":
+                Console.WriteLine(title);
+                PaperAnalysis.Run();
+                break;
+            default:
+                if(string.IsNullOrWhiteSpace(arg))
+                    return UsageError("The output directory cannot be blank.");
+                if(arg.StartsWith('-'))
+                    return UsageError($"Unknown option '{arg}'.");
 
-        if(args.Length > 0 && args[0] == "--analyse")
-        {
-            PaperAnalysis.Run();
-            return;
+                Console.WriteLine(title);
+                GenerateFigureData(arg);
+                break;
         }
+        return 0;
+    }
 
-        GenerateFigureData(args.Length > 0 ? args[0] : Directory.GetCurrentDirectory());
+    private static int UsageError(string message)
+    {
+        Console.Error.WriteLine(message);
+        Console.Error.WriteLine(Usage);
+        return 1;
     }
 
     internal static void GenerateFigureData(string outputDir)

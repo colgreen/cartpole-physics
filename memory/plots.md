@@ -2,7 +2,9 @@
 
 ## Reproduce the figures
 
-[Program.Main](../src/CartPoleConsole/Program.cs) generates six double-precision single-pole CSVs with the [Table 4 inputs](experiments.md#common-inputs). Only `--table5` and `--analyse` select analysis modes. Any other first argument is an output directory. [Further arguments are ignored](code-review.md#console-arguments-and-output). With no argument the program writes in the current directory. **Existing files of the same name are overwritten.** The R scripts change to their own directory and write PNGs there too.
+[Program.Main](../src/CartPoleConsole/Program.cs) generates six double-precision single-pole CSVs with the [Table 4 inputs](experiments.md#common-inputs). Supply one output directory or omit it to write in the current directory. **Existing files of the same name are overwritten.** The R scripts change to their own directory and write PNGs there too.
+
+Pass `--help`, `--table5` or `--analyse` alone for help or a report. [Argument checks](code-review.md#console-arguments-and-output) reject extra arguments, unknown switches and blank paths before export. Use `./--example` for a directory starting with a dash.
 
 From the repository root, run the copies in a fresh directory under `tmp/`. This PowerShell example requires Rscript on the path, ggplot2 and Cairo support.
 

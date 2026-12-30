@@ -55,6 +55,8 @@ dotnet run --project src/CartPoleConsole -c Release -- tmp/angles
 
 The console creates the directory if needed. With no arguments it writes to the current directory. **It overwrites existing files with the same names.**
 
+Use `--help`, `--table5` or `--analyse` on its own. The console rejects extra arguments, unknown switches and blank paths before writing files. Prefix a directory name that starts with a dash with `./`, as in `./--example`.
+
 The console simulates one pole in double precision for 15 seconds with no applied force. It writes six CSV files, one for each combination of method (Euler or RK4) and timestep (0.001, 0.005 or 0.01 seconds). For example, `theta-RK1-tau0_005.csv` contains the Euler run with a 0.005-second step.
 
 Each CSV starts with `time,theta`. The two columns give elapsed time in seconds and the unwrapped pole angle in radians, measured clockwise from upright. The first sample records the release at time zero. Each subsequent sample records the end of a step.
