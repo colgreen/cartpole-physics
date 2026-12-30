@@ -8,6 +8,8 @@ The [map](map.md) connects the paper, code, tests and data. Start with [terminol
 
 No plan items remain open.
 
+Both equations classes now [check masses and pivot distances](code-review.md#mass-and-distance-checks) once at construction. Values must be finite and positive. Callers can reuse one equations instance across simulations.
+
 Two-pole `CalcAccelerations` now gives the correct second pole acceleration when the caller [reuses an output variable](code-review.md#two-outputs-sharing-a-variable). The [console argument issue](code-review.md#console-arguments-and-output) remains open. Pass `--table5` or `--analyse` alone. A directory followed by an option still writes CSVs.
 
 The [console](plots.md#reproduce-the-figures) uses one method choice for the integrator and filename and streams each CSV row. The [three extra examples](plots.md#console-sampling-options) use the same generic recorders for `float` and `double`.
@@ -23,4 +25,4 @@ The [WinForms graph](plots.md#winforms-graph) work is complete. The app shows bo
 - **Use `--table5` for the [7 December 2026 paper](map.md#paper-and-review-records).** It checks every step end and finds 1,053 Heun steps. The [older search in `--analyse`](experiments.md#why-the-older-search-differs) checks only the final angle and accepts 426.
 - **Timestep choice matters.** With damping and no applied force, Euler at the default 0.01 s step added 0.43918 J over 15 s in the Table 4 experiment. For routine use the paper recommends Heun or RK4 and a [check at a smaller step](experiments.md#energy-in-figure-5).
 
-On 30 December 2026 the [Windows Release build](../AGENTS.md#checks-from-the-repository-root) succeeded and all 75 tests passed in Debug and Release. They cover [the physics](physics.md#what-the-tests-establish), including [two-pole cart drag](code-review.md#two-pole-cart-drag), [console CSVs](plots.md#console-sampling-options) and [Windows graph](plots.md#winforms-graph). All 12 [state traces](code-review.md#verification) matched `8015682` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). The [review](code-review.md#verification) also verified all six CSVs and both paper figures against the tracked files.
+On 30 December 2026 the [Windows Release build](../AGENTS.md#checks-from-the-repository-root) succeeded and all 77 tests passed in Debug and Release. They cover [the physics](physics.md#what-the-tests-establish), [console CSVs](plots.md#console-sampling-options) and [Windows graph](plots.md#winforms-graph). All 12 [simulation variants](code-review.md#mass-and-distance-checks) matched `07c68e0` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). The [review](code-review.md#verification) also verified all six CSVs and both paper figures against the tracked files.

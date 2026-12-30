@@ -39,6 +39,8 @@ The properties and the writable `Span<T>` returned by `physics.State` share the 
 
 To calculate just the accelerations, pass `physics.State`, an array or an exact slice such as `buffer.AsSpan(offset, 4)` to `CalcAccelerations`. It reads a `ReadOnlySpan<T>`. Both constructors and `CalcAccelerations` throw `ArgumentException` if the supplied view is shorter or longer than the model requires.
 
+When supplying custom parameters, use finite, positive cart and pole masses (kg) and distances from each pivot to the pole's centre of mass (m). Both equations classes now throw `ArgumentOutOfRangeException` for invalid masses or distances. They check these values once at construction. You can reuse the same equations instance across simulations. Zero damping is valid.
+
 **Migrating existing code.** Rebuild callers for the new constructor and `State` signatures. Assign collection expressions to a typed array first, for example `double[] state = [0, 0, Math.PI / 2, 0];`. Indexing `physics.State[i]` still works. Derived classes should use `State` in place of the former protected `_state` array.
 
 For code using the old precision-specific namespaces, remove the `.DoublePrecision` or `.SinglePrecision` suffix and add `<double>` or `<float>` respectively to the class name. The library uses `where T : IFloatingPointIeee754<T>` and tests both precisions.

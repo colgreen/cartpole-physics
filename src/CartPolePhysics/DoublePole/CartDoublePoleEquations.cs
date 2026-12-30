@@ -50,6 +50,10 @@ public class CartDoublePoleEquations<T>
     /// <param name="b_p1">Linear damping coefficient for pole 1's pivot (N m s/rad).</param>
     /// <param name="b_p2">Linear damping coefficient for pole 2's pivot (N m s/rad).</param>
     /// <param name="b_c">Linear cart-track damping coefficient (N s/m).</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="m"/>, <paramref name="m2"/>, <paramref name="m_c"/>, <paramref name="r"/>
+    /// and <paramref name="r2"/> must be finite and greater than zero.
+    /// </exception>
     public CartDoublePoleEquations(
         T g,
         T m,
@@ -61,6 +65,12 @@ public class CartDoublePoleEquations<T>
         T b_p2,
         T b_c)
     {
+        ParameterValidation.CheckPositiveFinite(m, nameof(m));
+        ParameterValidation.CheckPositiveFinite(m2, nameof(m2));
+        ParameterValidation.CheckPositiveFinite(m_c, nameof(m_c));
+        ParameterValidation.CheckPositiveFinite(r, nameof(r));
+        ParameterValidation.CheckPositiveFinite(r2, nameof(r2));
+
         this.g = g;
         this.m = m;
         this.m2 = m2;

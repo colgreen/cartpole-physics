@@ -41,8 +41,15 @@ public class CartSinglePoleEquations<T>
     /// <param name="r">Distance from the pivot to the pole's centre of mass (m).</param>
     /// <param name="b_p">Linear pivot damping coefficient (N m s/rad).</param>
     /// <param name="b_c">Linear cart-track damping coefficient (N s/m).</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="m"/>, <paramref name="m_c"/> and <paramref name="r"/> must be finite and greater than zero.
+    /// </exception>
     public CartSinglePoleEquations(T g, T m, T m_c, T r, T b_p, T b_c)
     {
+        ParameterValidation.CheckPositiveFinite(m, nameof(m));
+        ParameterValidation.CheckPositiveFinite(m_c, nameof(m_c));
+        ParameterValidation.CheckPositiveFinite(r, nameof(r));
+
         this.g = g;
         this.m = m;
         m_t = m + m_c;
