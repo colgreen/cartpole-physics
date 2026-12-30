@@ -57,6 +57,15 @@ The console simulates one pole in double precision for 15 seconds with no applie
 
 Each CSV starts with `time,theta`. The two columns give elapsed time in seconds and the unwrapped pole angle in radians, measured clockwise from upright. The first sample records the release at time zero. Each subsequent sample records the end of a step.
 
+[SimulationExamples.cs](src/CartPoleConsole/SimulationExamples.cs) shows one pole with `float` and two poles with either precision. Within `CartPoleConsole`, you can read each sample as the simulation runs.
+
+```csharp
+foreach(var sample in SimulationExamples.DoublePoleSinglePrecision().Run())
+    Console.WriteLine($"{sample.Time} s, {sample.CartVelocity} m/s");
+```
+
+To [stream CSV](memory/plots.md#console-sampling-options) from a fresh run, call `SimulationExamples.DoublePoleSinglePrecision().WriteCsv(writer)` with a `TextWriter`. Each run advances the model from its current state.
+
 #### Reproduce Table 5
 
 Run the following from the repository root with the .NET 10 SDK.

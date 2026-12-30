@@ -19,9 +19,9 @@ if ($plots.Count -ne 2 -or $plots -cnotcontains 'eulers-method.png' -or $plots -
 }
 ```
 
-The [recorder](../src/CartPoleConsole/SinglePole/DoublePrecision/CartSinglePoleSimulator.cs) saves the initial state at zero, then updates with zero force, increments time and records each result. It allocates `Round(duration / Tau) + 1` samples. All three step sizes divide 15 s evenly. Other durations can round to a different end time.
+In [Program.cs](../src/CartPoleConsole/Program.cs), `CsvMethod` selects the integrator and supplies the method name in the filename. The R scripts expect `RK1` for forward Euler and `RK4` for fourth-order Runge–Kutta.
 
-The [console CSV export](../README.md#cartpoleconsole) writes only `time,theta` in seconds and radians. It uses invariant formatting with three decimal places for time and round-trip formatting for angle. The console offers no switch to select the other simulators.
+The [one-pole recorder](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) streams `time,theta` in seconds and radians. It uses invariant formatting with three decimal places for time and round-trip formatting for angle. Sample zero records the release. Sample `i` follows `i` zero-force updates at time `i × Tau`. All three step sizes divide 15 s evenly.
 
 | Step | Samples per file, including both ends | Euler (RK1) | RK4 |
 | --- | ---: | --- | --- |
@@ -34,17 +34,29 @@ The [console CSV export](../README.md#cartpoleconsole) writes only `time,theta` 
 
 The [paper source](map.md#paper-and-review-records) and Git use `euler-vs-RK4.png` with a lowercase `e`. The check above compares the generated names case-sensitively even on Windows, where looking up a path can hide a capitalisation error.
 
-In the [Windows Release checks](summary.md#current-position), all six CSVs matched line by line, ignoring line endings. R 4.1.2 and ggplot2 3.3.5 with Cairo reproduced both PNGs byte for byte. Their SHA-256 hashes also matched the images in the [website checkout](map.md#paper-and-review-records). Fonts and graphics libraries can affect rendering, so check the series separately if the PNGs differ.
+On 30 December 2026 the [Windows Release checks](summary.md#current-position) on .NET 10.0.16 reproduced all six filenames and CSVs from `d725f79` byte for byte. The tracked CSVs use LF and matched after normalising Windows line endings. R 4.1.2 and ggplot2 3.3.5 with Cairo reproduced both tracked PNGs byte for byte. An earlier comparison also matched their SHA-256 hashes to the images in the [website checkout](map.md#paper-and-review-records). Fonts and graphics libraries can affect rendering, so check the series separately if the PNGs differ.
 
 ### Console sampling options
 
-The four console recorders still select their precision explicitly. Only the one-pole double-precision recorder is reachable from [Main](../src/CartPoleConsole/Program.cs). It fills position and velocity arrays that the CSV writer never reads. The other three recorders and the extra `InitSim_*` and `Save` methods have no path from the command line. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) calls the physics classes directly, including for the float comparison.
+The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders each support `float` and `double`. They yield one snapshot at a time, including cart position, cart velocity and the pole angles. `WriteCsv(TextWriter)` runs the model and writes each row directly. Two poles use `time,x,theta1,theta2` (s, m, rad, rad). The caller owns the writer.
 
-A disposable Windows Release trial used one method choice for both the filename and the integrator. It wrote each row directly, using `step * physics.Tau` as in the [graph sampler](../src/CartPoleWinForms/GraphSimulation.cs), preserving the release and the formats above. All six names and file contents matched the console output byte for byte and the tracked CSVs after line-ending normalisation. This covers the six runs above. Whether to keep the unused recorders as examples is open.
+Enumerating `Run()` advances the supplied model from its current state. For a repeat from the same release, create a fresh instance. To reuse the same samples, take `Run().ToArray()` once. The step count is `Round(durationSecs / Tau)`, so other durations can round to a different end time. Calculating time from the step index avoids accumulating rounding error.
+
+Colin chose to keep the [three additional examples](../src/CartPoleConsole/SimulationExamples.cs) on 30 December 2026. Each starts from rest at the origin and runs for 15 s with zero force and the default parameters. These are code examples. The command line still generates only the six files above. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) uses the physics classes directly.
+
+| Example | Method and step | Initial angles (rad) |
+| --- | --- | --- |
+| One pole, `float` | RK4, 1/6 s | π/2 |
+| Two poles, `double` | RK4, 1/16 s | π, π |
+| Two poles, `float` | Heun, 0.01 s | π/2, π |
+
+The first two retain the earlier setups. The two-pole `float` recorder had no example setup, so it uses the [WinForms release](#winforms-graph) and step in single precision. The [console tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) check filenames under a decimal-comma culture, compare every CSV row with a separate run of the named method and check that reading part of a sequence advances only that far.
 
 ## WinForms graph
 
 [Form1.Init](../src/CartPoleWinForms/Form1.cs) plots the samples from [GraphSimulation.Run](../src/CartPoleWinForms/GraphSimulation.cs) with ZedGraph. This local demonstration uses [two-pole Heun](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK2.cs) in double precision with default parameters, zero force, a 0.01 s step and initial state `[0, 0, π/2, 0, π, 0]`. The model follows [§5, equations (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records). The paper figures use a separate simulation.
+
+The standard `#region` around `InitializeComponent` in [Form1.Designer.cs](../src/CartPoleWinForms/Form1.Designer.cs) is intentional. The console examples use separate files without regions.
 
 **Sample times.** Each curve has 1,501 points. Sample zero preserves the release. Sample `i` copies the state after `i` updates at `i × Tau` seconds, so the last point is at 15 s. The old loop overwrote the release and labelled each updated state one step early.
 

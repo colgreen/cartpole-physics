@@ -2,8 +2,6 @@
 
 The [summary](summary.md) gives the current position. See [AGENTS.md](../AGENTS.md#checks-from-the-repository-root) for checks on the [library, console, tests and Windows app](../src/CartPolePhysics.sln).
 
-The [code improvements plan](plans/code-improvements.md) has one remaining proposal to simplify console CSV generation.
-
 | Subject | Start here | Evidence in this checkout |
 | --- | --- | --- |
 | Choosing a model and precision | [API migration](../README.md#cartpolephysics) and [generic maths](physics.md#generic-maths-for-float-and-double) | [One pole](../src/CartPolePhysics/SinglePole/) and [two poles](../src/CartPolePhysics/DoublePole/) |
@@ -13,7 +11,8 @@ The [code improvements plan](plans/code-improvements.md) has one remaining propo
 | Checking changes to the integrators | [Independent test cases](physics.md#independent-checks-for-the-integrators), [energy conservation](experiments.md#energy-conservation-without-damping) and [shared derivative calculations](physics.md#sharing-the-derivative-calculation) | [Integrator tests](../src/CartPolePhysics.Tests/IntegratorTests.cs), [RK4 stage order](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) and [fused multiply-add](../src/CartPolePhysics/ElementwiseMath.cs) |
 | Cart and hinge damping | [Worked example](physics.md#worked-checks) and [unequal hinges](physics.md#what-the-tests-establish) | [One-pole tests](../src/CartPolePhysics.Tests/SinglePoleDampingTests.cs) and [two-pole tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) |
 | Step counts, reference angles and precision | [Table 5](experiments.md#table-5), [why the searches differ](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) | [README command](../README.md#reproduce-table-5), [console dispatch](../src/CartPoleConsole/Program.cs) and [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) |
-| Data generation and Figures 5–6 | [CSV and R workflow](plots.md#reproduce-the-figures) and [Euler energy check](experiments.md#energy-in-figure-5) | [Recorder](../src/CartPoleConsole/SinglePole/DoublePrecision/CartSinglePoleSimulator.cs) and [scripts, CSVs and plots](../r-ggplot2/) |
+| Data generation and Figures 5–6 | [CSV and R workflow](plots.md#reproduce-the-figures) and [Euler energy check](experiments.md#energy-in-figure-5) | [Method and filename selection](../src/CartPoleConsole/Program.cs), [scripts, CSVs and plots](../r-ggplot2/) |
+| Streaming samples and CSV in both precisions | [Sampling and units](plots.md#console-sampling-options) and [examples](../src/CartPoleConsole/SimulationExamples.cs) | [One pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs), [two poles](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) and [console tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) |
 | Desktop demonstration | [Timing, curves and scale checks](plots.md#winforms-graph) and [completed plan](plans/archive/winforms-graph.md) | [Sampler](../src/CartPoleWinForms/GraphSimulation.cs), [sampling test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs), [Form1](../src/CartPoleWinForms/Form1.cs) and [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) |
 
 The [library project](../src/CartPolePhysics/CartPolePhysics.csproj) leaves XML documentation generation off by default. To check the API comments, run `dotnet build src/CartPolePhysics -c Release -p:GenerateDocumentationFile=true -warnaserror`. An unclosed tag can cause the compiler to omit a method's entire description from the XML file.
