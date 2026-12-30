@@ -71,7 +71,9 @@ The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and
 
 ## Project settings
 
-If the library is distributed on its own, enable `GenerateDocumentationFile` in [CartPolePhysics](../src/CartPolePhysics/CartPolePhysics.csproj) and set `IsPackable` to `false` in [CartPoleConsole](../src/CartPoleConsole/CartPoleConsole.csproj) and [CartPoleWinForms](../src/CartPoleWinForms/CartPoleWinForms.csproj). A local Release `dotnet pack` of the solution produced three packages by default and omitted the library XML. With those settings it produced only the library package, with the XML and DLL together. The build with warnings as errors and all 69 tests passed. Nothing was published.
+Only [CartPolePhysics](../src/CartPolePhysics/CartPolePhysics.csproj) produces a NuGet package. [CartPoleConsole](../src/CartPoleConsole/CartPoleConsole.csproj), [CartPoleWinForms](../src/CartPoleWinForms/CartPoleWinForms.csproj) and both test projects explicitly set `IsPackable` and `GenerateDocumentationFile` to `false`. The tests already disabled packaging. The library keeps [XML documentation optional](map.md).
+
+At `31d8232`, packing the solution in Release produced three packages. With the new settings, clean Debug and Release builds produced no project XML documentation files and `dotnet pack src/CartPolePhysics.sln` produced only the library package in each configuration. The [library XML check](map.md) still generated the API comments. Nothing was published.
 
 The test runner reported a fallback to a private temporary directory because `VSTEST_ARTIFACTS_DIRECTORY` was missing. Changing only `Microsoft.NET.Test.Sdk` from 18.0.1 to 18.13.0 in both test projects reproduced the same notice under SDK 11.0.101.
 
