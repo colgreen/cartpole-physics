@@ -1,6 +1,8 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
 using CartPolePhysics.DoublePole;
 using Xunit;
 using ZedGraph;
@@ -78,12 +80,53 @@ public class GraphScaleTests
         var graph = Assert.Single(form.Controls.OfType<ZedGraphControl>());
         // Rendering offscreen lets ZedGraph measure the labels and lay out the plots.
         using var image = graph.MasterPane.GetImage();
+        CheckTimeAxes(graph, 0, 15);
+    }
+
+    [Fact]
+    public void TimeAxesLineUpAfterRectangleZoomAndUndo()
+    {
+        using var form = new Form1 { ClientSize = new Size(800, 450) };
+        var graph = Assert.Single(form.Controls.OfType<ZedGraphControl>());
+        using var image = new Bitmap(graph.Width, graph.Height);
+        graph.DrawToBitmap(image, graph.ClientRectangle);
+
+        // A shallow drag in the position plot makes its tick labels wider.
+        GraphPane position = graph.MasterPane.PaneList[1];
+        RectangleF chart = position.Chart.Rect;
+        int x = (int)(chart.Left + 0.4f * chart.Width);
+        int y = (int)(chart.Top + 0.4f * chart.Height);
+        SendMouse("OnMouseDown", x, y);
+        SendMouse("OnMouseUp", x + 100, y + 9);
+
+        graph.DrawToBitmap(image, graph.ClientRectangle);
+        var scale = position.XAxis.Scale;
+        Assert.True(scale.Min > 0 && scale.Max < 15);
+        CheckTimeAxes(graph, scale.Min, scale.Max);
+
+        graph.ZoomOut(position);
+        graph.DrawToBitmap(image, graph.ClientRectangle);
+        CheckTimeAxes(graph, 0, 15);
+        Assert.Equal(chart.Left, position.Chart.Rect.Left, 1f);
+        Assert.Equal(chart.Right, position.Chart.Rect.Right, 1f);
+
+        // Raise WinForms mouse events on the offscreen control without moving the cursor.
+        void SendMouse(string method, int x, int y)
+        {
+            var args = new MouseEventArgs(MouseButtons.Left, 1, x, y, 0);
+            typeof(Control).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(graph, [args]);
+        }
+    }
+
+    private static void CheckTimeAxes(ZedGraphControl graph, double min, double max)
+    {
         RectangleF first = graph.GraphPane.Chart.Rect;
         foreach(GraphPane pane in graph.MasterPane.PaneList)
         {
             Assert.True(pane.Chart.Rect.Width > 0 && pane.Chart.Rect.Height > 0);
-            Assert.Equal(0, pane.XAxis.Scale.Min);
-            Assert.Equal(15, pane.XAxis.Scale.Max);
+            Assert.Equal(min, pane.XAxis.Scale.Min);
+            Assert.Equal(max, pane.XAxis.Scale.Max);
             Assert.Equal(first.Left, pane.Chart.Rect.Left, 1f);
             Assert.Equal(first.Right, pane.Chart.Rect.Right, 1f);
         }

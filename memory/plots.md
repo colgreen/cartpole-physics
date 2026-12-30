@@ -6,7 +6,7 @@
 
 Pass `--help`, `--table5` or `--analyse` alone for help or a report. [Argument checks](code-review.md#console-arguments-and-output) reject extra arguments, unknown switches and blank paths before export. Use `./--example` for a directory starting with a dash.
 
-From the repository root, run the copies in a fresh directory under `tmp/`. This PowerShell example requires Rscript on the path, ggplot2 and Cairo support.
+From the repository root, run the copies in a fresh directory under `tmp/`. Check the exit code before plotting because a [failed export can replace some files and leave others unchanged](review-91ab1c4.md#partial-csv-exports). This PowerShell example requires Rscript on the path, ggplot2 and Cairo support.
 
 ```powershell
 $dir = "tmp/figures-$([guid]::NewGuid())"
@@ -72,7 +72,7 @@ The [xUnit test](../src/CartPolePhysics.Tests/GraphSimulationTests.cs) compiles 
 
 On 29 December 2026 the user chose to keep cart velocity and correct the README. The [first README](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/README.md#cartpolewinforms) described pole angular velocity. At that revision the [form](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/CartPoleWinForms/Form1.cs) already plotted [cart velocity](https://github.com/colgreen/cartpole-physics/blob/76bd573488c91fd004aa3705040b485e135e6bb9/CartPolePhysics/Double/CartSinglePolePhysics.cs), then in slot 2. The index change in `358fb9f` and the two-pole change in `b91d681` retained that quantity. The original intent is uncertain.
 
-**Checking the display.** The [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) construct `Form1` offscreen. They check every curve against the same simulation and tolerances as the sampler test, verify labels and axis limits, and compare plot edges to within one pixel after resizing. Run both [test projects](../AGENTS.md#checks-from-the-repository-root) when changing the graph.
+**Checking the display.** The [Windows tests](../src/CartPoleWinForms.Tests/GraphScaleTests.cs) construct `Form1` offscreen. They check every curve against the same simulation and tolerances as the sampler test, verify labels and axis limits, and compare both plot edges to within one pixel after resizing, rectangle zoom and undo. Run both [test projects](../AGENTS.md#checks-from-the-repository-root) when changing the graph.
 
 Local Windows Release checks on 29 December 2026 gave these results for the 1,501 samples per curve above. The old limits are from `cf00313`, after the timing fix. Cart velocity then shared the pole angle axis.
 
@@ -82,3 +82,5 @@ Local Windows Release checks on 29 December 2026 gave these results for the 1,50
 | Cart velocity | −0.25043 to 0.24681 m/s | 1 to 5 rad | 1,501 | 0 |
 
 Both angles also fit their scale. In a separate offscreen check at 96 DPI, the traces fit at seven window sizes, including the minimum client area of 480 × 350 pixels. Smaller windows left too little space for the velocity labels. Zooming and panning from each panel kept the time ranges identical and the plot edges aligned within one pixel. Undoing these operations restored the full 0–15 s interval.
+
+**Rectangle zoom.** The earlier check did not record the zoom gesture. On 30 December a shallow drag shifted one panel by about eight pixels even though the time limits agreed. [The fix and verification](review-91ab1c4.md#rectangle-zoom) cover both ZedGraph events. Each pane's `AxisChangeEvent` lets the form measure the new tick labels after a drag. The control's `ZoomEvent` also covers undo.

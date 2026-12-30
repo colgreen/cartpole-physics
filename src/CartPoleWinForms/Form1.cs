@@ -44,11 +44,17 @@ public partial class Form1 : Form
         master.SetLayout(graphics, true, [1, 1, 1], [1f, 1f, 1.3f]);
         zed.AxisChange();
 
-        // Start with a tick at every second, then let ZedGraph pick finer ticks on zoom.
         foreach(GraphPane pane in master.PaneList)
+        {
+            // Start with a tick at every second, then let ZedGraph pick finer ticks on zoom.
             pane.XAxis.Scale.MajorStepAuto = true;
 
+            // Rectangle zoom raises ZoomEvent before ZedGraph updates the tick labels.
+            pane.AxisChangeEvent += _ => AlignTimeAxes();
+        }
+
         AlignTimeAxes();
+        // Undo can raise ZoomEvent without an axis change event.
         zed.ZoomEvent += (_, _, _) => AlignTimeAxes();
         zed.Resize += (_, _) => AlignTimeAxes();
     }

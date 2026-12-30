@@ -6,7 +6,9 @@ The [map](map.md) connects the paper, code, tests and data. Start with [terminol
 
 ## Current position
 
-All agreed [C# review items](code-review.md) are complete. The [recorders](plots.md#console-sampling-options) now validate the timestep, duration, step count and final time once at construction. The physics library still leaves timestep choice to the caller.
+Two test gaps from the [C# review at `91ab1c4`](review-91ab1c4.md#where-to-resume) await discussion, covering two-pole damping and the precision report. The [partial CSV export issue](review-91ab1c4.md#partial-csv-exports) is deferred. **Export to a fresh directory and check the exit code before plotting.**
+
+All agreed [earlier C# review items](code-review.md) are complete. The [recorders](plots.md#console-sampling-options) now validate the timestep, duration, step count and final time once at construction. The physics library still leaves timestep choice to the caller.
 
 Both equations classes now [check masses and pivot distances](code-review.md#mass-and-distance-checks) once at construction. Values must be finite and positive. Callers can reuse one equations instance across simulations.
 
@@ -18,11 +20,11 @@ Both models expose [writable state properties](terminology.md#state). [JIT and t
 
 **State API change.** Integrators accept [`Memory<T>` slices](terminology.md#state) and expose a live, writable `Span<T>`. Constructors and `CalcAccelerations` require exactly four or six elements. See the [migration notes](../README.md#cartpolephysics) and the [x64 cost of inlining](terminology.md#what-changed-in-the-generated-x64).
 
-The [WinForms graph](plots.md#winforms-graph) work is complete. The app shows both pole angles, cart position and cart velocity on three aligned panels from release through 15 s. The paper figures use the separate console and R workflow.
+The [WinForms graph](plots.md#winforms-graph) shows both pole angles, cart position and cart velocity on three panels from release through 15 s. The panels now [stay aligned after rectangle zoom and undo](review-91ab1c4.md#rectangle-zoom). The paper figures use the separate console and R workflow.
 
 [Generic maths](physics.md#generic-maths-for-float-and-double) shares the equations and integrators across `float` and `double`. Both models call `T.SinCos` once per pole angle. The [README](../README.md#cartpolephysics) describes the breaking namespace and type changes. [Independent integrator tests](physics.md#independent-checks-for-the-integrators) now check [energy conservation](experiments.md#energy-conservation-without-damping) alongside constant acceleration and horizontal centre of mass.
 
 - **Use `--table5` for the [7 December 2026 paper](map.md#paper-and-review-records).** It checks every step end and finds 1,053 Heun steps. The [regression tests](code-review.md#regression-tests) directly check the six Table 5 cases. The [older search in `--analyse`](experiments.md#why-the-older-search-differs) checks only the final angle and accepts 426.
 - **Timestep choice matters.** With damping and no applied force, Euler at the default 0.01 s step added 0.43918 J over 15 s in the Table 4 experiment. For routine use the paper recommends Heun or RK4 and a [check at a smaller step](experiments.md#energy-in-figure-5).
 
-On 30 December 2026 the [Windows checks](../AGENTS.md#checks-from-the-repository-root) passed in Debug and Release, including all 109 tests of [the physics](physics.md#what-the-tests-establish), [console](plots.md#console-sampling-options) and [Windows graph](plots.md#winforms-graph). All 12 [simulation variants](code-review.md#mass-and-distance-checks) matched `07c68e0` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). The [review](code-review.md#verification) also verified all six CSVs and both paper figures against the tracked files.
+On 30 December 2026 the [Windows checks](../AGENTS.md#checks-from-the-repository-root) passed in Debug and Release, including all 110 tests of [the physics](physics.md#what-the-tests-establish), [console](plots.md#console-sampling-options) and [Windows graph](plots.md#winforms-graph). In earlier checks all 12 [simulation variants](code-review.md#mass-and-distance-checks) matched `07c68e0` bit for bit on .NET 10 and 11. The console reproduced [Table 5, its adjacent failures, the older search and the precision comparison](experiments.md). The [review](code-review.md#verification) also verified all six CSVs and both paper figures against the tracked files.

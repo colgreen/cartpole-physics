@@ -4,6 +4,7 @@ The [summary](summary.md) gives the current position. See [AGENTS.md](../AGENTS.
 
 | Subject | Start here | Evidence in this checkout |
 | --- | --- | --- |
+| C# review at `91ab1c4` | [Partial CSV exports](review-91ab1c4.md#partial-csv-exports) and [rectangle zoom](review-91ab1c4.md#rectangle-zoom) | [Damping](review-91ab1c4.md#two-pole-damping-tests) and [report](review-91ab1c4.md#precision-report-tests) test gaps, [projects](review-91ab1c4.md#projects-and-verification) and [independent dynamics check](review-91ab1c4.md#independent-dynamics-check) |
 | C# review at `26c62d3` | [Two-pole output arguments](code-review.md#two-outputs-sharing-a-variable), [console arguments](code-review.md#console-arguments-and-output) and [project settings](code-review.md#project-settings) | [Regression tests](code-review.md#regression-tests) and [verification](code-review.md#verification) |
 | Choosing a model and precision | [API migration](../README.md#cartpolephysics) and [generic maths](physics.md#generic-maths-for-float-and-double) | [One pole](../src/CartPolePhysics/SinglePole/) and [two poles](../src/CartPolePhysics/DoublePole/) |
 | Named state properties, indices, signs and units | [State layout](terminology.md#state), [rods and hinges](terminology.md#inputs-and-parameters) and [cost of named access](terminology.md#cost-of-named-access) | [Single-pole state](../src/CartPolePhysics/SinglePole/CartSinglePolePhysics.cs), [two-pole state](../src/CartPolePhysics/DoublePole/CartDoublePolePhysics.cs) and [property tests](../src/CartPolePhysics.Tests/StateTests.cs) |
