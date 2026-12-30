@@ -8,6 +8,8 @@ The [map](map.md) connects the paper, code, tests and data. Start with [terminol
 
 No plan items remain open.
 
+The [C# review at `26c62d3`](code-review.md) left the implementation unchanged. Use [distinct outputs or discards](code-review.md#two-outputs-sharing-a-variable) for two-pole `CalcAccelerations`. For analysis, pass `--table5` or `--analyse` alone. A [directory followed by an option](code-review.md#console-arguments-and-output) still writes CSVs.
+
 The [console](plots.md#reproduce-the-figures) uses one method choice for the integrator and filename and streams each CSV row. The [three extra examples](plots.md#console-sampling-options) use the same generic recorders for `float` and `double`.
 
 Both models expose [writable state properties](terminology.md#state). [JIT and timing checks](terminology.md#cost-of-named-access) found no consistent slowdown in `Update`. The paper analysis keeps a live span for repeated reads. All five projects enable [nullable reference types](map.md#nullable-reference-types).

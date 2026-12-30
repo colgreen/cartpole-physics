@@ -1,0 +1,60 @@
+# C# review at `26c62d3`
+
+The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The C# and project files are unchanged. Trials used disposable copies.
+
+Prioritise the two-pole output bug and unintended CSV writes, then add tests for Table 5 and cart drag. Keep the separate [equations and integration stages](physics.md) easy to compare with the paper. The [numerical checks](#verification) found no error in the built-in integrators.
+
+## Two outputs sharing a variable
+
+**For a direct call to [two-pole `CalcAccelerations`](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs), use distinct variables or `out _` discards.** If the first two outputs share one variable, assigning `thetaa1` overwrites `xa` before the calculation of `thetaa2`. The [integrators](physics.md#one-update) use distinct locals.
+
+```csharp
+using CartPolePhysics.DoublePole;
+
+var eq = new CartDoublePoleEquations<double>();
+double[] state = new double[6];
+eq.CalcAccelerations(state, 1, out _, out _, out double second);
+eq.CalcAccelerations(state, 1, out double unused, out unused, out double aliased);
+```
+
+The [7 December 2026 paper, §5.3 (50)–(51)](map.md#paper-and-review-records) uses the same cart acceleration for both poles. With the library defaults, both poles upright at rest at the origin and +1 N at release, (50) gives a positive cart acceleration. Equation (51) therefore gives a negative angular acceleration for pole 2. The local `double` results above were −14.59854 and +21.89781 rad/s² respectively, rounded for display. The sign also reversed with `float`. These are instantaneous checks with no integration step. The paper does not discuss C# output arguments.
+
+**Proposed fix.** Compute (50) into a local, assign it to `xa` and use the local for both evaluations of (51). Check the third output for exact equality across the calls above in both precisions. Both checks failed on the original implementation. With this change both passed along with all 69 existing tests.
+
+## Console arguments and output
+
+[Program.Main](../src/CartPoleConsole/Program.cs) only inspects the first argument. In an empty working directory, `--help` and `--table-5` each created a directory with six CSVs and returned success. With a test file named `results/theta-RK1-tau0_001.csv`, `results --analyse` replaced that file, wrote the other five and returned success. [Overwriting on a valid export](plots.md#reproduce-the-figures) is documented.
+
+Handle help explicitly and reject extra arguments and unknown switches before opening files. Keep the zero-argument and single-directory forms. A path such as `./--example` can still name a directory starting with dashes. Test both exit status and preservation of an existing file. For reproducible reports, also use invariant number formatting in [`--analyse`](../src/CartPoleConsole/PaperAnalysis.cs). With a comma decimal separator that report mixes decimal commas with comma separators, while `--table5` and the CSVs keep decimal points.
+
+## Regression tests
+
+Two separate changes each passed the entire existing suite. The following additional checks passed on the original code and failed on the corresponding modified copy.
+
+- **Table 5.** Replacing the running maximum in [`MeasurePeakAngleError`](../src/CartPoleConsole/PaperAnalysis.cs) with the latest absolute error changed the Heun passing count from 1,053 to 426. With the [Table 4 inputs and §6.2 method](experiments.md#table-5), the latter passes at 15 s but [exceeds the 0.01 rad limit earlier](experiments.md#why-the-older-search-differs). The modified calculation still used the 1 ms reference. Return the three pairs of counts and errors from the search so tests can check the [published counts and adjacent failures](experiments.md#table-5) with finite, unrounded errors on the correct side of the strict threshold. The trial checked the printed report.
+- **Cart drag.** Removing `- b_c*xv` from (50) left the [hinge tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) passing because the cart starts stationary. For an independent test, use two-pole defaults except `b_c = 0.125` N s/m. At release, take [state](terminology.md#state) `[0, 1, 0, 0, 0, 0]` and apply +0.125 N. The force exactly balances the drag at 1 m/s. Check for exactly zero cart acceleration (m/s²) and both angular accelerations (rad/s²) in `float` and `double`. This local case follows §5.3 (50)–(51).
+
+## Parameter and sampling limits
+
+The [equation constructors](physics.md#equations-of-motion) accept values outside the physical domain of §§5.2–5.3. Starting at upright rest with zero force and otherwise default inputs, set the only pole's mass or pivot distance to zero, or do so for pole 2. One 0.01 s update produced at least one `NaN` in the [state](terminology.md#state) in each of the 12 combinations of model, method and precision. For RK4 the whole state became `NaN`.
+
+Consider checking for finite positive masses and distances at construction, or documenting those preconditions if callers rely on permissive inputs. Adding exceptions changes the public contract. Keep zero damping valid. The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders can check their own forward sampling requirements independently.
+
+| Local check | Observation | Recommendation |
+| --- | --- | --- |
+| Record one second from upright rest in `double` with zero force | A step of −0.01 s wrote only the header, zero threw `OverflowException` after the header, and positive infinity gave a `NaN` release time. | Check for a finite positive step, a finite nonnegative duration and a representable step count before writing. |
+| `steps == int.MaxValue` with a 1 s step in either `double` recorder | The inclusive loop wraps to `int.MinValue` and continues. To isolate the boundary, I moved the iterator counter to one before the final step after reading the release. | Yield the release separately, loop with `i < steps` and sample at `(i + 1) * Tau`. |
+| [Two-pole RK4 example](../src/CartPoleConsole/SimulationExamples.cs), first update | The in-memory time is 0.0625 s. The CSV writes 0.062 s. With a 0.00025 s step, distinct samples can share a timestamp. | Keep `F3` for the [paper files](plots.md#reproduce-the-figures) and allow round-trip time formatting for other steps. Update the [tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) that deliberately expect three decimal places. |
+
+## Project settings
+
+If the library is distributed on its own, enable `GenerateDocumentationFile` in [CartPolePhysics](../src/CartPolePhysics/CartPolePhysics.csproj) and set `IsPackable` to `false` in [CartPoleConsole](../src/CartPoleConsole/CartPoleConsole.csproj) and [CartPoleWinForms](../src/CartPoleWinForms/CartPoleWinForms.csproj). A local Release `dotnet pack` of the solution produced three packages by default and omitted the library XML. With those settings it produced only the library package, with the XML and DLL together. The build with warnings as errors and all 69 tests passed. Nothing was published.
+
+The test runner reported a fallback to a private temporary directory because `VSTEST_ARTIFACTS_DIRECTORY` was missing. Changing only `Microsoft.NET.Test.Sdk` from 18.0.1 to 18.13.0 in both test projects reproduced the same notice under SDK 11.0.101.
+
+## Verification
+
+- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed. Both Debug and Release passed 64 physics, console and sampler tests and five offscreen graph tests. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
+- [Table 5](experiments.md#table-5) matched the 7 December 2026 paper, including all three adjacent failures. The [older search](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) matched the recorded results. All six [CSVs](plots.md#reproduce-the-figures) matched after normalising line endings. Both PNGs matched byte for byte.
+- For the [proposed local variable](#two-outputs-sharing-a-variable), use the [alternating-force inputs](physics.md#sharing-the-derivative-calculation) for (48)–(51) and §6.3. On both .NET 10.0.16 and 11.0.1, the original and trial states matched bit for bit at release and after every 0.001 s step through 2 s, across both pole counts, both precisions and all three methods.
+- At the start of each of those 2,000 steps, use the computed accelerations to reconstruct each rod's centre acceleration from (5)–(6), adding cart acceleration horizontally. Calculate the hinge force from mass times acceleration and gravity. Check horizontal force balance for the system and the moment about each rod's centre with inertia `mr²/3`, including damping. Using double arithmetic for these checks, the absolute residuals stayed below 10⁻⁵ N and 10⁻⁵ N m for `float`, and 10⁻¹¹ N and 10⁻¹¹ N m for `double`. These local tolerances test the equations at the sampled states. They do not bound trajectory error.
