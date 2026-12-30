@@ -2,7 +2,7 @@
 
 The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-The [two-pole output bug](#two-outputs-sharing-a-variable) is fixed. The next recommendation is to prevent [unintended CSV writes](#console-arguments-and-output), then add [tests for Table 5 and cart drag](#regression-tests). The [numerical checks](#verification) found no error in the built-in integrators.
+The [two-pole output bug](#two-outputs-sharing-a-variable) is fixed and the tests now cover [cart drag](#two-pole-cart-drag). The next recommendation is to prevent [unintended CSV writes](#console-arguments-and-output), then add [tests for Table 5](#regression-tests). The [numerical checks](#verification) found no error in the built-in integrators.
 
 ## Two outputs sharing a variable
 
@@ -29,10 +29,17 @@ Handle help explicitly and reject extra arguments and unknown switches before op
 
 ## Regression tests
 
-Two separate changes each passed the entire existing suite. The following additional checks passed on the original code and failed on the corresponding modified copy.
+The original suite missed two deliberate changes in disposable copies. The additional checks passed on the original code and failed on the corresponding modified copy.
 
-- **Table 5.** Replacing the running maximum in [`MeasurePeakAngleError`](../src/CartPoleConsole/PaperAnalysis.cs) with the latest absolute error changed the Heun passing count from 1,053 to 426. With the [Table 4 inputs and §6.2 method](experiments.md#table-5), the latter passes at 15 s but [exceeds the 0.01 rad limit earlier](experiments.md#why-the-older-search-differs). The modified calculation still used the 1 ms reference. Return the three pairs of counts and errors from the search so tests can check the [published counts and adjacent failures](experiments.md#table-5) with finite, unrounded errors on the correct side of the strict threshold. The trial checked the printed report.
-- **Cart drag.** Removing `- b_c*xv` from (50) left the [hinge tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) passing because the cart starts stationary. For an independent test, use two-pole defaults except `b_c = 0.125` N s/m. At release, take [state](terminology.md#state) `[0, 1, 0, 0, 0, 0]` and apply +0.125 N. The force exactly balances the drag at 1 m/s. Check for exactly zero cart acceleration (m/s²) and both angular accelerations (rad/s²) in `float` and `double`. This local case follows §5.3 (50)–(51).
+**Table 5 remains open.** Replacing the running maximum in [`MeasurePeakAngleError`](../src/CartPoleConsole/PaperAnalysis.cs) with the latest absolute error changed the Heun passing count from 1,053 to 426. With the [Table 4 inputs and §6.2 method](experiments.md#table-5), the latter passes at 15 s but [exceeds the 0.01 rad limit earlier](experiments.md#why-the-older-search-differs). The modified calculation still used the 1 ms reference. Return the three pairs of counts and errors from the search so tests can check the [published counts and adjacent failures](experiments.md#table-5) with finite, unrounded errors on the correct side of the strict threshold. The trial checked the printed report.
+
+### Two-pole cart drag
+
+The hinge tests start with a stationary cart, so drag vanishes. The [cart drag tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) call [`CalcAccelerations`](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs) at release with [state](terminology.md#state) `[0, xv, 0, 0, 0, 0]` and the two-pole defaults except `b_c = 0.125` N s/m. Apply +0.125 N at +1 m/s or −0.25 N at −2 m/s.
+
+These local cases follow [§5.3 (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records). With both poles upright and no rotation, only `f − b_c*xv` remains in the numerator of (50). The inputs make this difference exactly zero in binary arithmetic. In both cases the cart acceleration (m/s²) and both angular accelerations (rad/s²) were exactly zero in `float` and `double`.
+
+Removing `- b_c*xv` from (50) in a Release copy failed all four new cases. Replacing `xv` with its absolute value or its sign in separate copies failed only the two reverse cases. All 71 earlier tests passed in each copy.
 
 ## Parameter and sampling limits
 
@@ -54,7 +61,7 @@ The test runner reported a fallback to a private temporary directory because `VS
 
 ## Verification
 
-- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed during the review. With the two new regression tests, Debug and Release each passed 66 physics, console and sampler tests and five offscreen graph tests. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
+- The [Windows Release checks](../AGENTS.md#checks-from-the-repository-root) and the [XML documentation build](map.md) passed during the review. Including the shared-output and cart drag cases, Debug and Release each passed 70 physics, console and sampler tests and five offscreen graph tests. The optional `latest-recommended` analyzers flagged protected fields, the paper's parameter names and the deliberate array copies in [StateTests](../src/CartPolePhysics.Tests/StateTests.cs). Renaming the parameters would break named arguments.
 - [Table 5](experiments.md#table-5) matched the 7 December 2026 paper, including all three adjacent failures. The [older search](experiments.md#why-the-older-search-differs) and [precision comparison](experiments.md#precision-comparison) matched the recorded results. All six [CSVs](plots.md#reproduce-the-figures) matched after normalising line endings. Both PNGs matched byte for byte.
 - For the [two-pole fix](#two-outputs-sharing-a-variable), use the [alternating-force inputs](physics.md#sharing-the-derivative-calculation) for (48)–(51) and §6.3. On both .NET 10.0.16 and 11.0.1, states before and after the fix matched bit for bit at release and after every 0.001 s step through 2 s, across both pole counts, both precisions and all three methods. Verify which DLL each run loads. In a first attempt MSBuild selected a saved copy under the comparison project ahead of its `HintPath`.
 - At the start of each of those 2,000 steps, use the computed accelerations to reconstruct each rod's centre acceleration from (5)–(6), adding cart acceleration horizontally. Calculate the hinge force from mass times acceleration and gravity. Check horizontal force balance for the system and the moment about each rod's centre with inertia `mr²/3`, including damping. Using double arithmetic for these checks, the absolute residuals stayed below 10⁻⁵ N and 10⁻⁵ N m for `float`, and 10⁻¹¹ N and 10⁻¹¹ N m for `double`. These local tolerances test the equations at the sampled states. They do not bound trajectory error.

@@ -71,7 +71,7 @@ The [state tests](../src/CartPolePhysics.Tests/StateTests.cs) check lengths, nul
 
 The [timestep tests](../src/CartPolePhysics.Tests/DoublePoleTimestepTests.cs) check both constructors that omit `tau` for double-precision two-pole Euler, Heun and RK4. Each must return the exact `double` value of `0.01` for `Tau`. From upright rest with +1 N, all six state entries after one step must match the same method with an explicit 0.01 s step.
 
-The [single-pole damping tests](../src/CartPolePhysics.Tests/SinglePoleDampingTests.cs) use the [§6.3 example above](#worked-checks) with the default parameters and a read-only span. The paper gives six decimal places. The absolute tolerances for both accelerations are 5 × 10⁻⁷ in double precision and 10⁻⁶ in single precision. The [two-pole damping cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) below test unequal hinge coefficients.
+The [single-pole damping tests](../src/CartPolePhysics.Tests/SinglePoleDampingTests.cs) use the [§6.3 example above](#worked-checks) with the default parameters and a read-only span. The paper gives six decimal places. The absolute tolerances for both accelerations are 5 × 10⁻⁷ for `double` and 10⁻⁶ for `float`. The [two-pole tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) cover unequal hinge coefficients and [cart drag](code-review.md#two-pole-cart-drag).
 
 The [integrator tests](#independent-checks-for-the-integrators) check constant acceleration, horizontal centre of mass and [energy conservation](experiments.md#energy-conservation-without-damping). Separate [graph tests](plots.md#winforms-graph) check sampling times, plotted variables and scales. The other worked examples and [console experiments](experiments.md) run outside xUnit.
 

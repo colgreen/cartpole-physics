@@ -1,3 +1,4 @@
+using System.Numerics;
 using CartPolePhysics.DoublePole;
 using Xunit;
 
@@ -55,5 +56,38 @@ public class DoublePoleDampingTests
         Assert.Equal(ExpectedCartAcceleration, cart, 1e-6);
         Assert.Equal(first.ExpectedAcceleration, pole1, 1e-6);
         Assert.Equal(second.ExpectedAcceleration, pole2, 1e-6);
+    }
+
+    [Theory]
+    [InlineData(1.0, 0.125)]
+    [InlineData(-2.0, -0.25)]
+    public void DoublePrecisionAppliedForceBalancesCartDrag(double velocity, double force)
+    {
+        CheckCartDragBalance(velocity, force);
+    }
+
+    [Theory]
+    [InlineData(1f, 0.125f)]
+    [InlineData(-2f, -0.25f)]
+    public void SinglePrecisionAppliedForceBalancesCartDrag(float velocity, float force)
+    {
+        CheckCartDragBalance(velocity, force);
+    }
+
+    static void CheckCartDragBalance<T>(T velocity, T force)
+        where T : IFloatingPointIeee754<T>
+    {
+        var equations = new CartDoublePoleEquations<T>(
+            g: T.CreateChecked(9.8), m: T.CreateChecked(0.1), m2: T.CreateChecked(0.01), m_c: T.One,
+            r: T.CreateChecked(0.5), r2: T.CreateChecked(0.05),
+            b_p1: T.CreateChecked(0.001), b_p2: T.CreateChecked(0.001), b_c: T.CreateChecked(0.125));
+        T[] state = [T.Zero, velocity, T.Zero, T.Zero, T.Zero, T.Zero];
+
+        // With both poles upright and no rotation, f cancels b_c*xv exactly in (50).
+        equations.CalcAccelerations(state, force, out T cart, out T pole1, out T pole2);
+
+        Assert.Equal(T.Zero, cart);
+        Assert.Equal(T.Zero, pole1);
+        Assert.Equal(T.Zero, pole2);
     }
 }
