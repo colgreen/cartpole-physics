@@ -1,6 +1,6 @@
 # Cart-pole physics
 
-This .NET 10 library simulates a cart with one or two independently hinged poles in `float` or `double`. It accompanies Colin D. Green’s [Equations of Motion for the Cart and Pole Control Task](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/public/research/cart-pole/cart-pole-equations.html) (revised 7 December 2026). The [map](map.md) links [paper sections](map.md#paper-and-review-records) to code, tests and data.
+This .NET 10 library simulates a cart with one or two independently hinged poles in `float` or `double`. It accompanies Colin Green’s [Equations of Motion for the Cart and Pole Control Task](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/public/research/cart-pole/cart-pole-equations.html) (revised 7 December 2026). The [map](map.md) links [paper sections](map.md#paper-and-review-records) to code, tests and data.
 
 ## Current position
 

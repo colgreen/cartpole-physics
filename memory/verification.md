@@ -35,6 +35,8 @@ All five [solution](../src/CartPolePhysics.slnx) projects set `<Nullable>enable<
 
 The [core library](../src/CartPolePhysics/CartPolePhysics.csproj) packs as `Redzen.CartPolePhysics`. Its [MIT notice](../src/CartPolePhysics/LICENSE.txt) is separate from [Lode Working’s licence](../lode-working.LICENSE). See the [release plan](plans/nuget-package.md) for publication status.
 
+Use **Colin Green** for package metadata, copyright notices and new documentation. Preserve the original bylines of published works.
+
 Pack from a clean commit into a fresh output directory. The release command embeds debugging symbols in the DLL, normalises local source paths for Source Link and runs SDK package validation.
 
 ```sh

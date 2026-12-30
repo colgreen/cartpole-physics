@@ -9,7 +9,7 @@
   <PropertyGroup>
     <PackageId>Redzen.CartPolePhysics</PackageId>
     <Version>1.0.0</Version>
-    <Authors>Colin D. Green</Authors>
+    <Authors>Colin Green</Authors>
     <Copyright>Copyright (c) 2019-2026 Colin Green</Copyright>
     <Description>Simulate a cart with one or two independently hinged poles. Includes equations of motion and Euler, Heun and RK4 integrators for float and double.</Description>
     <PackageTags>cartpole;cart-pole;inverted-pendulum;control;reinforcement-learning;physics;simulation</PackageTags>
