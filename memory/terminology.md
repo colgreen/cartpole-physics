@@ -23,19 +23,43 @@ An angle of 0 is upright, π/2 points right and π points down. **Unwrapped** me
 
 The integrator retains the `Memory<T>` supplied at construction. `State` returns a [writable span](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.span?view=net-10.0) over those same elements. Each named property reads and writes its slot directly. This lets an [object initialiser](../README.md#cartpolephysics) set just the desired components. Constructors without a state allocate a zero-filled array. Each `Update` takes the span once and changes it in place.
 
-The [state tests](../src/CartPolePhysics.Tests/StateTests.cs) check the property mappings in both precisions. They write distinct values into an offset slice, including angles beyond a full turn, check the whole backing array, edit the array or span and read the properties again after an update.
-
 - For a whole array, pass the array directly. [The conversion is implicit](https://learn.microsoft.com/en-us/dotnet/api/system.memory-1.op_implicit?view=net-10.0).
 - To keep several states in one buffer, pass `buffer.AsMemory(offset, 4)` or `buffer.AsMemory(offset, 6)`. For a single call to `CalcAccelerations`, pass `physics.State` or use `AsSpan` with the same offset and length.
 - Keep [borrowed storage](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines) valid until you finish using the simulation and any views. Use `physics.State.ToArray()` for a snapshot. Taking a range of an array such as `buffer[..4]` also copies the elements.
 
 **Pass exactly four or six entries.** Both the constructors and `CalcAccelerations` [check the view length](../src/CartPolePhysics/StateValidation.cs) in all builds. Short, oversized and empty views throw `ArgumentException` for `state`. This includes a null array converted to empty memory. Passing null for `equations` throws `ArgumentNullException`.
 
-Colin accepted the breaking change on 30 December 2026. In Release at `d1492e3`, all 12 variants accepted short and oversized arrays at construction. Short arrays failed on update. Euler ignored extra elements, while Heun and RK4 failed when [forming a trial state](../src/CartPolePhysics/ElementwiseMath.cs). At `a3ac891` oversized arrays still gave different behaviour and a direct call to `CalcAccelerations` ignored trailing elements. Exact slices now work consistently across methods. See the [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) and [slice updates](physics.md#what-the-tests-establish).
+For repeated access in a loop, take `physics.State` once. Each separate property access obtains another span. See the [measurements](#cost-of-named-access).
 
-### State storage checks
+## Inputs and parameters
 
-These local Windows x64 Release checks compare the new library with `a3ac891` using SDK 11.0.101 and the same `net10.0` build on .NET 10.0.16 and 11.0.1. For the second runtime, run the test executable with `dotnet exec --fx-version 11.0.1` and verify `Environment.Version` in the process.
+These names link [§5, Tables 2–3](map.md#paper-and-review-records) to the [equations](physics.md#equations-of-motion) and [integrators](physics.md#one-update).
+
+| Code | Meaning | Units |
+| --- | --- | --- |
+| `Tau` (τ) | Duration of one integration step | s |
+| `f` | Horizontal force held throughout `Update(f)`, positive right | N |
+| `g` | Magnitude of gravitational acceleration | m/s² |
+| `m_c` | Cart mass including any wheels | kg |
+| `m`, `m2` | Pole masses in order | kg |
+| `m_t`, `m_sigma` | Total mass (paper’s `m_tot`) for one and two poles respectively | kg |
+| `r`, `r2` | Distance from each pivot to its pole’s centre of mass | m |
+| `b_c` | Opposing force per unit cart velocity | N s/m |
+| `b_p` or `b_p1`, `b_p2` | Opposing moment per unit angular velocity at each hinge | N m s/rad |
+| `xa` | Cart acceleration, positive right | m/s² |
+| `thetaa` or `thetaa1`, `thetaa2` | Angular accelerations, positive clockwise | rad/s² |
+
+**Pass half the full length** (`r = L/2`) for a uniform rod hinged at one end. A positional call from before `894826e` can still compile while passing the full length to the single-pole constructor, doubling the intended distance.
+
+The [equation constructors](code-review.md#mass-and-distance-checks) require finite, positive masses and pivot distances. They do not validate gravity or damping. The model assumes nonnegative linear damping. The paper discusses other friction laws separately. The [console recorders](plots.md#console-sampling-options) require a finite, positive timestep. The library leaves timestep choice to the caller.
+
+## State storage checks
+
+The [state tests](../src/CartPolePhysics.Tests/StateTests.cs) check the property mappings in both precisions. They write distinct values into an offset slice, including angles beyond a full turn, check the whole backing array, edit the array or span and read the properties again after an update.
+
+Colin accepted the exact length requirement on 30 December 2026. In Release at `d1492e3`, all 12 variants accepted short and oversized arrays at construction. Short arrays failed on update. Euler ignored extra elements, while Heun and RK4 failed when [forming a trial state](../src/CartPolePhysics/ElementwiseMath.cs). At `a3ac891` oversized arrays still gave different behaviour and a direct call to `CalcAccelerations` ignored trailing elements. Exact slices now work consistently across methods. See the [argument tests](../src/CartPolePhysics.Tests/StateTests.cs) and [slice updates](physics.md#what-the-tests-establish).
+
+These local Windows x64 Release checks compare `509d2d3` with `a3ac891` (see [earlier commit references](map.md#earlier-commit-references)) using SDK 11.0.101 and the same `net10.0` build on .NET 10.0.16 and 11.0.1. For the second runtime, run the test executable with `dotnet exec --fx-version 11.0.1` and verify `Environment.Version` in the process.
 
 For the [7 December 2026 paper, §5 equations (48)–(51) and §6.3 methods](map.md#paper-and-review-records), use the [default parameters](physics.md#equations-of-motion), zero force, the first pole horizontal to the right and the second down if present. Release from rest at the origin. Compare a slice starting at index two with a separate array. For both pole counts, both precisions and all three methods, every state value matched bit for bit within each runtime at release and after each 0.001 s step through 15 s. The two entries on either side stayed unchanged. Both [console reports](experiments.md) matched the original .NET 10 output on both runtimes.
 
@@ -43,7 +67,7 @@ For the [7 December 2026 paper, §5 equations (48)–(51) and §6.3 methods](map
 
 **Allocation.** With a preallocated state, `GC.GetAllocatedBytesForCurrentThread()` over 5,000 constructions per case showed 8 extra bytes per instance, or 16 for `float` RK4, compared with the array version. The warmed update loops allocated no managed memory. A separate array-only trial at `a3ac891` found no allocation increase from constructor validation alone. With tiering off, a length check in `CalcAccelerations` replaced three or five individual bounds checks.
 
-#### What changed in the generated x64
+### What changed in the generated x64
 
 Both equations classes use `MethodImplOptions.AggressiveInlining` on `CalcAccelerations`. In the runs above, **all 12 cases took less time per step with the hint** on both runtimes, including with the case order reversed. RK4 duplicates more code because each step evaluates four stages. Keeping exception construction in a [separate method](../src/CartPolePhysics/StateValidation.cs) lets the JIT share the failure path.
 
@@ -64,11 +88,11 @@ Inspect the calling loop as well as the methods in a separate run with `DOTNET_J
 
 An earlier trial at `a3ac891` isolated the storage cost by applying the same validation to arrays and memory. For one-pole `double` Euler, memory took 4.2–4.6 ns longer per step with the default inlining decisions. That gap shrank to 0.4–0.5 ns when both versions inlined the calculation and about 0.9 ns when both called it separately. These ranges cover both runtimes and two case orders, with 700 ms of warm-up and 48 timed pairs per case.
 
-### Cost of named access
+## Cost of named access
 
-Use the names for setup and individual values. For many reads or writes, take `physics.State` once and reuse it. The JIT inlined the getters and setters in the measured callers. Each property still obtains a fresh span, just like a separate `physics.State[i]` expression. A counting `MemoryManager<double>` confirmed four `GetSpan()` calls for four named reads or four named writes, one for four reads through a local span and one for a two-pole Heun update.
+The JIT inlined the named getters and setters in the measured callers. As with separate `physics.State[i]` expressions, each access still obtained a fresh span. A counting `MemoryManager<double>` confirmed four `GetSpan()` calls for four named reads or four named writes, one for four reads through a local span and one for a two-pole Heun update.
 
-These are local Windows x64 Release measurements on 30 December 2026, comparing the writable properties with `c204287` on an AMD Ryzen 7 PRO 5750GE. The [runtime versions and state inputs](#state-storage-checks) are the same as above. For all 12 combinations, initialise an offset slice through the properties and compare both the slice and the named values with the original array at release and every step end. All matched bit for bit on both runtimes. The neighbouring values stayed intact.
+These are local Windows x64 Release measurements on 30 December 2026, comparing the writable properties at `d725f79` with `c204287` on an AMD Ryzen 7 PRO 5750GE. The [runtime versions and state inputs](#state-storage-checks) are the same as above. For all 12 combinations, initialise an offset slice through the properties and compare both the slice and the named values with the original array at release and every step end. All matched bit for bit on both runtimes. The neighbouring values stayed intact.
 
 **Integrator code.** In a separate disassembly run, load both libraries under distinct namespaces and use `DOTNET_JitDisasm="Update Run*"`. With `DOTNET_TieredCompilation=0`, all 12 optimised `Update` listings matched per runtime after normalising namespaces and addresses. With default tiering some Tier 1 Runge–Kutta listings differed in branch layout, registers and stack usage. A control with the same implementation on both sides showed similar differences.
 
@@ -91,13 +115,3 @@ For the last row, vary only the angle read in [`MeasurePeakAngleError`](../src/C
 The analysis keeps live spans in the loops and uses `PoleAngle` for setup and the final read in `SimulateDouble`. With this combination, the optimised `RunTable5` and `MeasurePeakAngleError` listings matched `c204287` on both runtimes. For each [console command](experiments.md), alternate the two Release builds in fresh processes with `dotnet exec --fx-version`. After one warm-up pair, the median times over six pairs were within 0.4% including startup. The complete outputs matched.
 
 The [graph sampler](plots.md#winforms-graph) uses named properties so readers can identify both poles during setup and sampling. Compared with direct array access, the median cost rose from about 79 to 84 ns per sample, adding roughly 7–8 µs for all 1,501 samples. After 800 ms of warm-up, time 70 alternating rounds of ten enumerations each, summing all four values. All samples matched exactly. Drawing the graph is outside the measurement.
-
-## Inputs and parameters
-
-The units and signs come from the [paper, Tables 2–3](map.md#paper-and-review-records).
-
-- `Tau` (τ) is seconds per integration step. The [console recorders](plots.md#console-sampling-options) require a finite positive step for forward sampling. The library leaves timestep choice to the caller. `Update(f)` takes a horizontal force in newtons, positive right. `g` is the positive magnitude of gravitational acceleration in m/s².
-- `m_c` is the cart mass in kg, including any wheels. `m` and `m2` are pole masses in kg. The paper's total mass `m_tot` is `m_t` for one pole and `m_sigma` for two.
-- `r` and `r2` are distances in metres from hinge to centre of mass. For an end-hinged uniform rod of full length `L`, pass `L/2`. A positional caller carried over from before commit `894826e` can still compile while passing a full length to the single-pole constructor. That would double the intended distance.
-- `b_c` (N s/m) relates cart velocity to opposing force. `b_p` or `b_p1` and `b_p2` (N m s/rad) relate angular velocity to the moment opposing rotation at each hinge. These coefficients describe linear damping. The paper discusses other friction laws separately.
-- `xa` is cart acceleration in m/s². `thetaa` or `thetaa1` and `thetaa2` are angular accelerations in rad/s². They enter the [derivative used by the integrator](physics.md#one-update).
