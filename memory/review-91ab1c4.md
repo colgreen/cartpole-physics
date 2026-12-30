@@ -2,16 +2,9 @@
 
 The 30 December 2026 review covered all 33 C# files and five [projects](../src/CartPolePhysics.sln) on Windows x64 with SDK 11.0.101 and .NET 10.0.16.
 
-## Where to resume
+## Review status
 
-**Two test gaps await discussion.** [Rectangle zoom](#rectangle-zoom) is fixed. The [CSV export issue](#partial-csv-exports) is deferred.
-
-The following priorities and checks are recommendations.
-
-| Priority | Finding | How to verify a change |
-| --- | --- | --- |
-| Low | [Two-pole damping tests miss a wrong angle or default](#two-pole-damping-tests) | Test a moving downward pole with the other upright. Swap the poles and check both precisions. |
-| Low | [The precision report tests miss a reversed sign](#precision-report-tests) | Compare the reported final angle difference with single minus double for all three methods. |
+[Rectangle zoom](#rectangle-zoom) is fixed. The [two-pole damping](#two-pole-damping-tests) and [precision report](#precision-report-tests) regression tests are in place. The [CSV export issue](#partial-csv-exports) remains deferred.
 
 The [independent dynamics check](#independent-dynamics-check) found no error in the equations or integrators. The [NuGet metadata](#projects-and-verification) is a separate consideration if the library is distributed. See the [repository checks](../AGENTS.md#checks-from-the-repository-root) for commands to rerun after changes.
 
@@ -43,29 +36,35 @@ An offscreen check on .NET 11.0.1 traced the same event order in the form and in
 
 ## Two-pole damping tests
 
-The [hinge tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs#L9-L59) use different coefficients but both poles are upright. Both cosines are one. The [integrator checks](../src/CartPolePhysics.Tests/IntegratorTests.cs#L229-L266) set damping to zero. The [graph test](../src/CartPoleWinForms.Tests/GraphScaleTests.cs#L31-L50) generates its expected trajectory with the same model and defaults as the graph.
+The [original hinge tests](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs#L9-L59) use different coefficients but both poles are upright. Both cosines are one. The [integrator checks](../src/CartPolePhysics.Tests/IntegratorTests.cs#L229-L266) set damping to zero. The [graph test](../src/CartPoleWinForms.Tests/GraphScaleTests.cs#L31-L50) generates its expected trajectory with the same model and defaults as the graph.
 
-All 109 Release tests passed in two separate copies of [CartDoublePoleEquations](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs). One used `cos_theta` instead of `cos_theta2` in the second pivot's contribution to (50). The other changed the default `b_p2` from 0.001 to 0.0001 N m s/rad. The current implementation has the correct cosine and default.
+At `91ab1c4`, all 109 Release tests passed in two separate copies of [CartDoublePoleEquations](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs). One used `cos_theta` instead of `cos_theta2` in the second pivot's contribution to (50). The other changed the default `b_p2` from 0.001 to 0.0001 N m s/rad. The current implementation has the correct cosine and default.
 
-**Proposed regression check.** Use the two-pole defaults and call `CalcAccelerations` at release, without stepping. Keep the cart and one upright pole at rest at the origin. Give the other pole angle π rad and angular velocity ω = +1 rad/s. In [§5.3 (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records), the moving pole's cosine is −1. Setting `f = 3 b_p ω / (4 r)` cancels its contribution to the cart force. The stationary pole has zero angular acceleration. The moving one has angular acceleration `−3 b_p ω / (4 m r²)`.
+**Regression tests added on 30 December 2026.** The [four cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs#L61-L95) use the [two-pole defaults](physics.md#equations-of-motion) and call `CalcAccelerations` at release, without stepping. Keep the cart and one upright pole at rest at the origin. Give the other pole angle π rad and angular velocity ω = +1 rad/s. In [§5.3 (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records), the moving pole's cosine is −1. Setting `f = 3 b_p ω / (4 r)` cancels its contribution to the cart force. The stationary pole has zero angular acceleration. The moving one has angular acceleration `−3 b_p ω / (4 m r²)`.
 
 | Moving pole | Force (N) | Cart (m/s²) | Pole 1 (rad/s²) | Pole 2 (rad/s²) |
 | --- | ---: | ---: | ---: | ---: |
 | 1 | +0.0015 | 0 | −0.03 | 0 |
 | 2 | +0.015 | 0 | 0 | −30 |
 
-These are local test expectations. Allow absolute errors of 10⁻¹² in each column of accelerations for `double`. For `float`, allow 10⁻⁶ m/s² and 3 × 10⁻⁵ rad/s² for the rounded inputs, including π. The four checks passed on the original. The pole 2 case caught both changes in both precisions.
+These are local test expectations. The absolute tolerance is 10⁻¹² in each acceleration column for `double`. For `float`, the tests allow 10⁻⁶ m/s² and 3 × 10⁻⁵ rad/s² for the rounded inputs, including π.
+
+All four checks passed on the unchanged equations. In separate Release copies, changing either pole's cosine in the damping term or its default damping coefficient caused exactly two failures, one in each precision with that pole moving.
 
 ## Precision report tests
 
-The [formatting test](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L10-L33) supplies the signed difference itself. Reversing the subtraction in [PrintPrecisionComparison](../src/CartPoleConsole/PaperAnalysis.cs#L175-L202) passed all 109 Release tests while reversing all three signs in `--analyse`. The current code uses the correct order.
+The [formatting test](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L13-L36) supplies the signed difference itself. At `91ab1c4`, reversing the subtraction in `PrintPrecisionComparison` passed all 109 Release tests while reversing all three signs in `--analyse`. A trial caught this by running the whole report through [RunConsole](../src/CartPolePhysics.Tests/ConsoleArgumentTests.cs#L72-L92) and comparing it with separate simulations.
 
-A trial ran `--analyse` through [RunConsole](../src/CartPolePhysics.Tests/ConsoleArgumentTests.cs#L72-L92) and compared the printed values with separate runs of the named integrators. Use the [7 December 2026 paper, Table 4 and §6.4](experiments.md#precision-comparison). Compare the maximum absolute pole-angle difference at all 15,000 nominal 1 ms step ends and the signed difference in radians at 15 s, single minus double. The console also includes the release in its maximum. This made no difference for these inputs. Exact round-trip values matched on the same machine and runtime.
+**Regression tests added on 30 December 2026.** [MeasurePrecisionDifference](../src/CartPoleConsole/PaperAnalysis.cs#L176-L205) now returns both values to the caller. The [three tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs#L38-L77) call it directly to avoid running the [older endpoint search](experiments.md#why-the-older-search-differs). For each of Euler, Heun and RK4, they run the named integrator separately through the [single-pole recorder](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) in each precision.
 
-The trial caught the reversed subtraction. To avoid running the older endpoint search in routine tests, separate the calculation from printing and test its return values directly.
+For the [7 December 2026 paper, Table 4 and §6.4](experiments.md#precision-comparison), pair samples by step index because `float` and `double` round 0.001 s differently. Compare the maximum absolute pole-angle difference over release and all 15,000 step ends and the signed difference at 15 s, single minus double. Including release made no difference to these maxima. Both quantities in radians matched exactly on the same machine and runtime.
+
+All three tests failed in each of two Release copies. One reversed the subtraction. The other replaced the running maximum with the final absolute difference.
 
 ## Projects and verification
 
+- After adding both sets of tests, the Windows Debug and Release builds had no warnings. All 111 physics, console and sampler tests and six WinForms tests passed in each configuration. The complete Release output of `--table5` and `--analyse` matched `3ad1666` line for line, including the [three adjacent failures](experiments.md#table-5) and the [precision comparison](experiments.md#precision-comparison).
+- The seven new Release cases also passed in separate runs with `DOTNET_EnableHWIntrinsic=0` and `DOTNET_TieredCompilation=0` on .NET 10.0.16 and with `DOTNET_ROLL_FORWARD=LatestMajor` on .NET 11.0.1. Each precision test compares simulations within one process.
 - At `91ab1c4` both Debug and Release built without warnings under the repository settings. All 104 physics, console and sampler tests and five WinForms tests passed in each configuration. The [XML documentation build](map.md) passed. The [known test runner notice](code-review.md#project-settings) persisted. With the optional `latest-recommended` analyzers, the 15 warnings concerned public parameter names, protected fields, intentional array copies and disposal in two test fixtures.
 - [CartPolePhysics](../src/CartPolePhysics/CartPolePhysics.csproj) was the only package produced by `dotnet pack src/CartPolePhysics.sln -c Release`. The package restored in an isolated local consumer and its DLL matched the Release build byte for byte. The default package has version `1.0.0`, description `Package Description` and no readme. If distributing through NuGet, supply the metadata and choose a distinct version for the [breaking API changes](../README.md#cartpolephysics). No package was published.
 - The [console commands](../AGENTS.md#checks-from-the-repository-root) reproduced the [Table 5 results](experiments.md#table-5) for the 7 December 2026 paper, §6.2. With the [Table 4 inputs](experiments.md#common-inputs), all three passing counts and adjacent failures agreed with the recorded peak errors at candidate step ends to the digits shown, using the strict 0.01 rad limit. The [endpoint search](experiments.md#why-the-older-search-differs) and [§6.4 precision comparison](experiments.md#precision-comparison) also matched. In a [fresh directory](plots.md#reproduce-the-figures), all six CSVs matched after normalising line endings and both PNGs matched byte for byte.

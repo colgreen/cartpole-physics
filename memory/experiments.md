@@ -39,7 +39,7 @@ Heun with 426 steps finishes just inside the tolerance at −0.00978981 rad sign
 
 ## Precision comparison
 
-The second part of `--analyse` runs each [single-pole method](../src/CartPolePhysics/SinglePole/) with `float` and `double` for 15,000 steps at nominal 0.001 s. `PrintPrecisionComparison` includes the initial angle in the maximum, then checks every step. These local results reproduce §6.4 to the reported precision.
+The second part of `--analyse` runs each [single-pole method](../src/CartPolePhysics/SinglePole/) with the [Table 4 inputs](#common-inputs) in `float` and `double` for 15,000 nominal 0.001 s steps. [MeasurePrecisionDifference](../src/CartPoleConsole/PaperAnalysis.cs#L176-L205) includes release and every step end in the maximum. The signed difference uses the final angles at 15 s. These local results reproduce [§6.4 of the 7 December 2026 paper](map.md#paper-and-review-records) to the reported precision.
 
 | Method | Maximum absolute difference (rad) | Final float minus double (rad) |
 | --- | ---: | ---: |
@@ -47,7 +47,7 @@ The second part of `--analyse` runs each [single-pole method](../src/CartPolePhy
 | Heun | 1.04e−5 | +4.14e−6 |
 | RK4 | 4.12e−5 | +3.50e−5 |
 
-This compares arithmetic precision for a fixed method and step. The difference can be small even when both runs share substantial integration error.
+The [regression tests](review-91ab1c4.md#precision-report-tests) check both columns against separate runs of each method. This compares arithmetic precision for a fixed method and step. The difference can be small even when both runs share substantial integration error.
 
 ## Energy in Figure 5
 

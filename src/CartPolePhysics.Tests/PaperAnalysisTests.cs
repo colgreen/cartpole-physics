@@ -1,5 +1,8 @@
 using System;
 using System.Globalization;
+using System.Linq;
+using CartPoleConsole.SinglePole;
+using CartPolePhysics.SinglePole;
 using Xunit;
 using static CartPoleConsole.PaperAnalysis;
 
@@ -30,6 +33,47 @@ public class PaperAnalysisTests
         {
             CultureInfo.CurrentCulture = originalCulture;
         }
+    }
+
+    [Fact]
+    public void EulerPrecisionComparisonMatchesSampledAngles()
+    {
+        CheckPrecisionComparison(IntegrationMethod.Euler,
+            new CartSinglePolePhysics<float>(0.001f), new CartSinglePolePhysics<double>(0.001));
+    }
+
+    [Fact]
+    public void HeunPrecisionComparisonMatchesSampledAngles()
+    {
+        CheckPrecisionComparison(IntegrationMethod.RK2,
+            new CartSinglePolePhysicsRK2<float>(0.001f), new CartSinglePolePhysicsRK2<double>(0.001));
+    }
+
+    [Fact]
+    public void RK4PrecisionComparisonMatchesSampledAngles()
+    {
+        CheckPrecisionComparison(IntegrationMethod.RK4,
+            new CartSinglePolePhysicsRK4<float>(0.001f), new CartSinglePolePhysicsRK4<double>(0.001));
+    }
+
+    static void CheckPrecisionComparison(
+        IntegrationMethod method, CartSinglePolePhysics<float> singlePhysics, CartSinglePolePhysics<double> doublePhysics)
+    {
+        // Table 4 and section 6.4 of the 7 December 2026 paper. Pair samples by
+        // step index because the two precisions round the nominal 1 ms step differently.
+        singlePhysics.PoleAngle = MathF.PI / 2;
+        doublePhysics.PoleAngle = Math.PI / 2;
+        var singleSamples = new CartSinglePoleSimulator<float>(15, singlePhysics).Run();
+        var doubleSamples = new CartSinglePoleSimulator<double>(15, doublePhysics).Run();
+        double[] differences = singleSamples.Zip(doubleSamples, (s, d) => s.PoleAngle - d.PoleAngle).ToArray();
+        Assert.Equal(15_001, differences.Length); // Release and every step end through 15 s.
+        Assert.NotEqual(0.0, differences[^1]); // The sign must be observable.
+
+        var result = MeasurePrecisionDifference(method);
+
+        Assert.True(double.IsFinite(result.MaxAbsoluteDifference));
+        Assert.Equal(differences.Max(Math.Abs), result.MaxAbsoluteDifference);
+        Assert.Equal(differences[^1], result.FinalSingleMinusDouble);
     }
 
     [Fact]

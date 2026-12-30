@@ -22,10 +22,11 @@ internal static class PaperAnalysis
         PrintThreshold(IntegrationMethod.Euler, referenceTheta);
 
         Console.WriteLine("Single versus double precision at tau=0.001:");
-        const int precisionSteps = 15_000;
-        PrintPrecisionComparison(IntegrationMethod.Euler, precisionSteps);
-        PrintPrecisionComparison(IntegrationMethod.RK2, precisionSteps);
-        PrintPrecisionComparison(IntegrationMethod.RK4, precisionSteps);
+        foreach(var method in new[] { IntegrationMethod.Euler, IntegrationMethod.RK2, IntegrationMethod.RK4 })
+        {
+            var (maxDifference, finalDifference) = MeasurePrecisionDifference(method);
+            Console.WriteLine(FormatPrecisionComparison(method, maxDifference, finalDifference));
+        }
     }
 
     public static void RunTable5()
@@ -172,8 +173,10 @@ internal static class PaperAnalysis
         return physics;
     }
 
-    private static void PrintPrecisionComparison(IntegrationMethod method, int steps)
+    internal static (double MaxAbsoluteDifference, double FinalSingleMinusDouble) MeasurePrecisionDifference(
+        IntegrationMethod method)
     {
+        const int steps = 15_000;
         double tau = Duration / steps;
         float tauSingle = (float)tau;
 
@@ -198,8 +201,7 @@ internal static class PaperAnalysis
             maxDifference = Math.Max(maxDifference, Math.Abs(doubleState[2] - singleState[2]));
         }
 
-        double finalDifference = singleState[2] - doubleState[2];
-        Console.WriteLine(FormatPrecisionComparison(method, maxDifference, finalDifference));
+        return (maxDifference, singleState[2] - doubleState[2]);
     }
 
     internal static string FormatPrecisionComparison(IntegrationMethod method, double maxDifference, double finalDifference)

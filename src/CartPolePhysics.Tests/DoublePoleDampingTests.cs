@@ -59,6 +59,42 @@ public class DoublePoleDampingTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void DoublePrecisionUsesDefaultDampingAtEachPoleAngle(int movingPole)
+    {
+        CheckDefaultPivotDamping<double>(movingPole, cartTolerance: 1e-12, poleTolerance: 1e-12);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void SinglePrecisionUsesDefaultDampingAtEachPoleAngle(int movingPole)
+    {
+        // Rounding pi to float leaves a small gravity term, largest for the short pole.
+        CheckDefaultPivotDamping<float>(movingPole, cartTolerance: 1e-6, poleTolerance: 3e-5);
+    }
+
+    static void CheckDefaultPivotDamping<T>(int movingPole, double cartTolerance, double poleTolerance)
+        where T : IFloatingPointIeee754<T>
+    {
+        var equations = new CartDoublePoleEquations<T>();
+        T[] state = movingPole == 1
+            ? [T.Zero, T.Zero, T.Pi, T.One, T.Zero, T.Zero]
+            : [T.Zero, T.Zero, T.Zero, T.Zero, T.Pi, T.One];
+
+        // Only the downward pole rotates, at omega = 1 rad/s. Its cosine is -1, so
+        // f = 3 b_p omega / (4 r) cancels its pivot contribution in (50).
+        T force = T.CreateChecked(movingPole == 1 ? 0.0015 : 0.015);
+        equations.CalcAccelerations(state, force, out T cart, out T pole1, out T pole2);
+
+        // With zero cart acceleration, (51) gives -3 b_p omega / (4 m r^2) for the moving pole.
+        Assert.Equal(0.0, double.CreateChecked(cart), cartTolerance);
+        Assert.Equal(movingPole == 1 ? -0.03 : 0.0, double.CreateChecked(pole1), poleTolerance);
+        Assert.Equal(movingPole == 2 ? -30.0 : 0.0, double.CreateChecked(pole2), poleTolerance);
+    }
+
+    [Theory]
     [InlineData(1.0, 0.125)]
     [InlineData(-2.0, -0.25)]
     public void DoublePrecisionAppliedForceBalancesCartDrag(double velocity, double force)
