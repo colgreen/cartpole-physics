@@ -2,7 +2,7 @@
 
 The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. The remaining items concern [recorder limits](#recorder-limits).
+The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. The remaining item concerns [CSV timestamps](#recorder-limits).
 
 ## Two outputs sharing a variable
 
@@ -73,9 +73,12 @@ The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and
 
 At `1dce765`, recording one second from upright rest in `double` with zero force and a −0.01 s step wrote only the header. A zero step threw `OverflowException` after the header and positive infinity gave a `NaN` release time. These now fail before writing. The count check uses the exclusive limit 2³¹ because converting `int.MaxValue` to `float` rounds up to that value. A separate check catches overflow of the final timestamp when rounding the count up.
 
+**Loop bounds.** Both recorders yield the release separately and use `i < steps` with sample time `(i + 1) × Tau`. The [Table 5 measurement](../src/CartPoleConsole/PaperAnalysis.cs) uses the same bound and step numbering. Both [console reports](experiments.md) still matched `46b9ae0` line for line.
+
+For a local Release check of each `double` recorder, override `Update` to increment cart position by one from zero. With a 1 s step and `int.MaxValue` steps, check time in seconds and the update count exactly against a `long` index at every sample. At `7728aaa` both loops yielded an extra sample at −2,147,483,648 s. Both fixed loops stopped after 2,147,483,648 samples including release. This exercises sampling without integrating the equations. Verify the DLLs as in [the earlier comparison](#verification).
+
 | Local check | Observation | Recommendation |
 | --- | --- | --- |
-| `steps == int.MaxValue` with a 1 s step in either `double` recorder | The inclusive loop wraps to `int.MinValue` and continues. To isolate the boundary, I moved the iterator counter to one before the final step after reading the release. | Yield the release separately, loop with `i < steps` and sample at `(i + 1) * Tau`. |
 | [Two-pole RK4 example](../src/CartPoleConsole/SimulationExamples.cs), first update | The in-memory time is 0.0625 s. The CSV writes 0.062 s. With a 0.00025 s step, distinct samples can share a timestamp. | Keep `F3` for the [paper files](plots.md#reproduce-the-figures) and allow round-trip time formatting for other steps. Update the [tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) that deliberately expect three decimal places. |
 
 ## Project settings

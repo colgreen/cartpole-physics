@@ -22,16 +22,16 @@ internal sealed class CartDoublePoleSimulator<T>(T durationSecs, CartDoublePoleP
     /// </summary>
     public IEnumerable<DoublePoleSample<T>> Run()
     {
-        for(int step=0; step <= _steps; step++)
+        yield return Sample(T.Zero);
+        for(int i=0; i < _steps; i++)
         {
-            if(step > 0)
-                physics.Update(T.Zero);
-
-            yield return new DoublePoleSample<T>(
-                T.CreateChecked(step) * physics.Tau,
-                physics.CartPosition, physics.CartVelocity, physics.Pole1Angle, physics.Pole2Angle);
+            physics.Update(T.Zero);
+            yield return Sample(T.CreateChecked(i + 1) * physics.Tau);
         }
     }
+
+    private DoublePoleSample<T> Sample(T time)
+        => new(time, physics.CartPosition, physics.CartVelocity, physics.Pole1Angle, physics.Pole2Angle);
 
     /// <summary>
     /// Runs the simulation and writes time (s), cart position (m) and both pole angles (rad).

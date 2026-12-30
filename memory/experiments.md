@@ -13,7 +13,7 @@ For [§6.2, Table 4](map.md#paper-and-review-records), start at `[0, 0, π/2, 0]
 The [README command](../README.md#reproduce-table-5) reproduces the [7 December table and search](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/public/research/cart-pole/cart-pole-equations.html#L2229-L2272).
 
 1. Save the initial angle and 15,000 double-precision RK4 updates at 0.001 s. This recreates the reference series plotted in Figure 6.
-2. Run each candidate for `N` steps of `15.0 / N` seconds. At step end `i`, [MeasurePeakAngleError](../src/CartPoleConsole/PaperAnalysis.cs) uses the quotient and remainder of `(long)i * 15000` divided by `N` to locate the reference and interpolate linearly between saved angles.
+2. Run each candidate for `N` steps of `15.0 / N` seconds. At step end `i` (one plus the zero-based loop index), [MeasurePeakAngleError](../src/CartPoleConsole/PaperAnalysis.cs) uses the quotient and remainder of `(long)i * 15000` divided by `N` to locate the reference and interpolate linearly between saved angles.
 3. Take the largest absolute difference in [unwrapped angles](terminology.md#state) over those step ends. A pass requires **strictly less than 0.01 rad**. Compare before rounding.
 4. `FindPassingStepCount` doubles the count from 2 until a trial passes, then bisects the bracket until the passing and failing counts are adjacent.
 

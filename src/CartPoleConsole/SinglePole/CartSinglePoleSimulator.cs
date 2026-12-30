@@ -21,16 +21,16 @@ internal sealed class CartSinglePoleSimulator<T>(T durationSecs, CartSinglePoleP
     /// </summary>
     public IEnumerable<SinglePoleSample<T>> Run()
     {
-        for(int step=0; step <= _steps; step++)
+        yield return Sample(T.Zero);
+        for(int i=0; i < _steps; i++)
         {
-            if(step > 0)
-                physics.Update(T.Zero);
-
-            yield return new SinglePoleSample<T>(
-                T.CreateChecked(step) * physics.Tau,
-                physics.CartPosition, physics.CartVelocity, physics.PoleAngle);
+            physics.Update(T.Zero);
+            yield return Sample(T.CreateChecked(i + 1) * physics.Tau);
         }
     }
+
+    private SinglePoleSample<T> Sample(T time)
+        => new(time, physics.CartPosition, physics.CartVelocity, physics.PoleAngle);
 
     /// <summary>
     /// Runs the simulation and writes time (s) and pole angle (rad).

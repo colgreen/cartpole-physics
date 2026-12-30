@@ -75,12 +75,12 @@ internal static class PaperAnalysis
             ReadOnlySpan<double> candidateState = candidate.State;
             double maxError = 0.0;
 
-            for(int step=1; step <= steps; step++)
+            for(int i=0; i < steps; i++)
             {
                 candidate.Update(0.0);
 
-                // The reference-grid position is step * referenceSteps / steps.
-                long position = (long)step * Table5ReferenceSteps;
+                // Locate candidate step end i + 1 on the reference grid.
+                long position = (long)(i + 1) * Table5ReferenceSteps;
                 int index = (int)(position / steps);
                 long remainder = position % steps;
                 double referenceAngle = _referenceAngles[index];

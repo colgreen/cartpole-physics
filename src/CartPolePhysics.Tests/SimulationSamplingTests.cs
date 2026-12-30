@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using CartPoleConsole.DoublePole;
 using CartPoleConsole.SinglePole;
@@ -11,6 +12,39 @@ namespace CartPolePhysics.Tests;
 
 public class SimulationSamplingTests
 {
+    [Fact]
+    public void MaximumStepCountCanStreamTheReleaseAndFirstUpdate()
+    {
+        CheckStart<double>(int.MaxValue);
+        CheckStart(float.BitDecrement(2_147_483_648f));
+    }
+
+    static void CheckStart<T>(T durationSecs) where T : IFloatingPointIeee754<T>
+    {
+        var single = new CartSinglePoleSimulator<T>(durationSecs, new CartSinglePolePhysics<T>(T.One));
+        var two = new CartDoublePoleSimulator<T>(durationSecs, new CartDoublePolePhysics<T>(T.One));
+        T[] expected = [T.Zero, T.One];
+        Assert.Equal(expected, single.Run().Take(2).Select(sample => sample.Time));
+        Assert.Equal(expected, two.Run().Take(2).Select(sample => sample.Time));
+    }
+
+    [Theory]
+    [InlineData(0.125, 0)]
+    [InlineData(0.25, 1)]
+    [InlineData(0.375, 2)]
+    [InlineData(0.625, 2)]
+    [InlineData(0.875, 4)]
+    public void RecordingEndsAfterTheRoundedStepCountWithTiesToEven(double durationSecs, int steps)
+    {
+        const double tau = 0.25;
+        var single = new CartSinglePoleSimulator<double>(durationSecs, new CartSinglePolePhysics<double>(tau));
+        var two = new CartDoublePoleSimulator<double>(durationSecs, new CartDoublePolePhysics<double>(tau));
+        var times = Enumerable.Range(0, steps + 1).Select(i => i * tau);
+
+        Assert.Equal(times, single.Run().Select(sample => sample.Time));
+        Assert.Equal(times, two.Run().Select(sample => sample.Time));
+    }
+
     [Fact]
     public void RecordersRequireFinitePositiveTimestepsAndFiniteNonnegativeDurations()
     {
