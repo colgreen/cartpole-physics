@@ -6,7 +6,7 @@
 
 For [§6.2, Table 4](map.md#paper-and-review-records), start at `[0, 0, π/2, 0]` (at rest, pole pointing right) and apply zero force for 15 s. Use a 1 kg cart, a 0.1 kg rod of length 1 m, `r = 0.5` m, `g = 9.8` m/s², `b_c = 0.1` N s/m and `b_p = 0.001` N m s/rad.
 
-[RunTable5](../src/CartPoleConsole/PaperAnalysis.cs) fixes all six physical parameters explicitly. CSV generation and the older endpoint search use the [single-pole defaults](../src/CartPolePhysics/SinglePole/CartSinglePoleEquations.cs) with `T = double`. The precision comparison uses those same defaults with both `float` and `double`.
+[Table5Experiment](../src/CartPoleConsole/PaperAnalysis.cs) fixes all six physical parameters explicitly. CSV generation and the older endpoint search use the [single-pole defaults](../src/CartPolePhysics/SinglePole/CartSinglePoleEquations.cs) with `T = double`. The precision comparison uses those same defaults with both `float` and `double`.
 
 ## Table 5
 
@@ -24,6 +24,8 @@ Local Release runs at `2dce084` and `e7a3045` gave these maximum absolute errors
 | RK4 | 168 | 0.00969372966 | 167 | 0.01000994175 |
 | RK2 (Heun) | 1,053 | 0.00999880005 | 1,052 | 0.01001151334 |
 | Euler | 1,203,384 | 0.00999999646 | 1,203,383 | 0.01000000478 |
+
+The [Table 5 tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs) build the same RK4 reference as the console and measure these six cases directly. They check the strict threshold on unrounded errors. Separate tests use an inexpensive function to check the search at the threshold. Run `--table5` for the [full numerical search](code-review.md#regression-tests).
 
 The search skips many counts, so the adjacent failures alone cannot rule out a smaller passing count. Other state variables, intermediate times and controlled runs need their own checks.
 

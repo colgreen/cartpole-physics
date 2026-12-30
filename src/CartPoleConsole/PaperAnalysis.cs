@@ -29,24 +29,13 @@ internal static class PaperAnalysis
 
     public static void RunTable5()
     {
-        var equations = new CartSinglePoleEquations<double>(
-            g: 9.8, m: 0.1, m_c: 1.0, r: 0.5, b_p: 0.001, b_c: 0.1);
-        var reference = CreateDoubleSimulation(IntegrationMethod.RK4, Table5ReferenceSteps, equations);
-        ReadOnlySpan<double> referenceState = reference.State;
-        double[] referenceAngles = new double[Table5ReferenceSteps + 1];
-        referenceAngles[0] = referenceState[2];
-        for(int i=1; i < referenceAngles.Length; i++)
-        {
-            reference.Update(0.0);
-            referenceAngles[i] = referenceState[2];
-        }
-
+        var experiment = new Table5Experiment();
         Console.WriteLine("Table 5 timestep search (maximum absolute pole-angle error at candidate step ends)");
-        Console.WriteLine(FormattableString.Invariant($"Reference: RK4, tau={reference.Tau:R} s, duration={Duration:R} s, tolerance < {ErrorTolerance:R} rad"));
+        Console.WriteLine(FormattableString.Invariant($"Reference: RK4, tau={experiment.ReferenceTau:R} s, duration={Duration:R} s, tolerance < {ErrorTolerance:R} rad"));
         foreach(var method in new[] { IntegrationMethod.RK4, IntegrationMethod.RK2, IntegrationMethod.Euler })
         {
-            double MeasureError(int steps) => MeasurePeakAngleError(method, steps, equations, referenceAngles);
-            int passing = FindPassingStepCount(steps => MeasureError(steps) < ErrorTolerance);
+            double MeasureError(int steps) => experiment.MeasurePeakAngleError(method, steps);
+            int passing = FindPassingStepCount(MeasureError);
             int failing = passing - 1;
 
             Console.WriteLine(method == IntegrationMethod.RK2 ? "RK2 (Heun)" : method.ToString());
@@ -57,36 +46,56 @@ internal static class PaperAnalysis
         }
     }
 
-    private static double MeasurePeakAngleError(
-        IntegrationMethod method, int steps, CartSinglePoleEquations<double> equations, double[] referenceAngles)
+    internal sealed class Table5Experiment
     {
-        var candidate = CreateDoubleSimulation(method, steps, equations);
-        // Keep a live view so the angle read doesn't acquire a span on every step.
-        ReadOnlySpan<double> candidateState = candidate.State;
-        int referenceSteps = referenceAngles.Length - 1;
-        double maxError = 0.0;
+        private readonly CartSinglePoleEquations<double> _equations = new(
+            g: 9.8, m: 0.1, m_c: 1.0, r: 0.5, b_p: 0.001, b_c: 0.1);
+        private readonly double[] _referenceAngles = new double[Table5ReferenceSteps + 1];
 
-        for(int step=1; step <= steps; step++)
+        public Table5Experiment()
         {
-            candidate.Update(0.0);
-
-            // The reference-grid position is step * referenceSteps / steps.
-            long position = (long)step * referenceSteps;
-            int index = (int)(position / steps);
-            long remainder = position % steps;
-            double referenceAngle = referenceAngles[index];
-            if(remainder != 0)
-                referenceAngle += ((double)remainder / steps) * (referenceAngles[index + 1] - referenceAngle);
-
-            maxError = Math.Max(maxError, Math.Abs(candidateState[2] - referenceAngle));
+            var reference = CreateDoubleSimulation(IntegrationMethod.RK4, Table5ReferenceSteps, _equations);
+            ReferenceTau = reference.Tau;
+            ReadOnlySpan<double> referenceState = reference.State;
+            _referenceAngles[0] = referenceState[2];
+            for(int i=1; i < _referenceAngles.Length; i++)
+            {
+                reference.Update(0.0);
+                _referenceAngles[i] = referenceState[2];
+            }
         }
-        return maxError;
+
+        public double ReferenceTau { get; }
+
+        public double MeasurePeakAngleError(IntegrationMethod method, int steps)
+        {
+            var candidate = CreateDoubleSimulation(method, steps, _equations);
+            // Keep a live view so the angle read doesn't acquire a span on every step.
+            ReadOnlySpan<double> candidateState = candidate.State;
+            double maxError = 0.0;
+
+            for(int step=1; step <= steps; step++)
+            {
+                candidate.Update(0.0);
+
+                // The reference-grid position is step * referenceSteps / steps.
+                long position = (long)step * Table5ReferenceSteps;
+                int index = (int)(position / steps);
+                long remainder = position % steps;
+                double referenceAngle = _referenceAngles[index];
+                if(remainder != 0)
+                    referenceAngle += ((double)remainder / steps) * (_referenceAngles[index + 1] - referenceAngle);
+
+                maxError = Math.Max(maxError, Math.Abs(candidateState[2] - referenceAngle));
+            }
+            return maxError;
+        }
     }
 
     private static void PrintThreshold(IntegrationMethod method, double referenceTheta)
     {
         int acceptedSteps = FindPassingStepCount(
-            steps => Math.Abs(SimulateDouble(method, steps) - referenceTheta) < ErrorTolerance);
+            steps => Math.Abs(SimulateDouble(method, steps) - referenceTheta));
         double theta = SimulateDouble(method, acceptedSteps);
         double error = theta - referenceTheta;
 
@@ -99,12 +108,14 @@ internal static class PaperAnalysis
             $"error={rejectedError:R}");
     }
 
-    private static int FindPassingStepCount(Func<int, bool> passes)
+    internal static int FindPassingStepCount(Func<int, double> measureAbsoluteError)
     {
+        bool Passes(int steps) => measureAbsoluteError(steps) < ErrorTolerance;
+
         int rejectedSteps = 1;
         int acceptedSteps = 2;
 
-        while(!passes(acceptedSteps))
+        while(!Passes(acceptedSteps))
         {
             rejectedSteps = acceptedSteps;
             acceptedSteps = checked(acceptedSteps * 2);
@@ -113,7 +124,7 @@ internal static class PaperAnalysis
         while(acceptedSteps - rejectedSteps > 1)
         {
             int steps = rejectedSteps + ((acceptedSteps - rejectedSteps) / 2);
-            if(passes(steps))
+            if(Passes(steps))
                 acceptedSteps = steps;
             else
                 rejectedSteps = steps;
@@ -180,7 +191,7 @@ internal static class PaperAnalysis
             $"signed_final_difference_single_minus_double={finalDifference:R}");
     }
 
-    private enum IntegrationMethod
+    internal enum IntegrationMethod
     {
         Euler,
         RK2,

@@ -2,7 +2,7 @@
 
 The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. Remaining work covers [Table 5 tests](#regression-tests), invariant analysis output and [recorder limits](#recorder-limits).
+The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. Remaining work covers invariant analysis output and [recorder limits](#recorder-limits).
 
 ## Two outputs sharing a variable
 
@@ -31,9 +31,15 @@ With a comma decimal separator, [`--analyse`](../src/CartPoleConsole/PaperAnalys
 
 ## Regression tests
 
-The original suite missed two deliberate changes in disposable copies. The additional checks passed on the original code and failed on the corresponding modified copy.
+The original suite missed two deliberate changes in disposable copies. The new tests catch both.
 
-**Table 5 remains open.** Replacing the running maximum in [`MeasurePeakAngleError`](../src/CartPoleConsole/PaperAnalysis.cs) with the latest absolute error changed the Heun passing count from 1,053 to 426. With the [Table 4 inputs and §6.2 method](experiments.md#table-5), the latter passes at 15 s but [exceeds the 0.01 rad limit earlier](experiments.md#why-the-older-search-differs). The modified calculation still used the 1 ms reference. Return the three pairs of counts and errors from the search so tests can check the [published counts and adjacent failures](experiments.md#table-5) with finite, unrounded errors on the correct side of the strict threshold. The trial checked the printed report.
+**Table 5.** The [analysis tests](../src/CartPolePhysics.Tests/PaperAnalysisTests.cs) share the console’s [reference calculation and peak-error measurement](../src/CartPoleConsole/PaperAnalysis.cs). For each method they check the [passing count and adjacent failure](experiments.md#table-5) against the strict 0.01 rad limit using finite, unrounded errors. A separate test checks doubling and bisection using errors exactly at the limit or one representable value below it.
+
+In the original trial, replacing the running maximum with the latest absolute error changed the Heun passing count from 1,053 to 426. With the [Table 4 inputs and §6.2 method](experiments.md#table-5), the latter passes at 15 s but [exceeds the limit earlier](experiments.md#why-the-older-search-differs). Repeating the change with the 1 ms reference made the new test fail at 1,052 Heun steps in Debug and Release. Accepting equality instead failed four search cases in Release.
+
+**Test runtime.** At `31d8232`, a disposable copy of `RunTable5` skipped only `FindPassingStepCount`. It used the [7 December 2026 paper’s §6.2 inputs and published counts](experiments.md#table-5), recomputed the reference and measured peak error at each passing count and its adjacent failure. The report matched the full search.
+
+Local .NET 10.0.16 medians over three alternating pairs after one warm-up per version, timing the method with output captured in memory, were 61 ms for the six checks versus 804 ms for the full search in Release and 365 ms versus 4,548 ms in Debug. This is why routine tests measure just the six cases. Keep the [full console check](../AGENTS.md#checks-from-the-repository-root) for changes affecting the paper results.
 
 ### Two-pole cart drag
 
