@@ -2,13 +2,13 @@
 
 ## Pole count and precision
 
-The first name under [CartPolePhysics](../src/CartPolePhysics/) selects the model. The second selects the arithmetic. For example, `DoublePole.SinglePrecision` means two poles using `float`. `SinglePole.DoublePrecision` means one pole using `double`. Each combination has its own equations and Euler, RK2 and RK4 classes.
+Under [CartPolePhysics](../src/CartPolePhysics/), the namespace selects the model. The type argument selects the arithmetic. For example, `CartDoublePolePhysicsRK2<float>` in `CartPolePhysics.DoublePole` advances two poles with Heun's method in single precision. `CartSinglePolePhysicsRK4<double>` in `CartPolePhysics.SinglePole` advances one pole with RK4 in double precision.
 
-The [README table](../README.md#cartpolephysics) distinguishes the `State` array from the [argument to `CalcAccelerations`](physics.md#equations-of-motion). Only the double-precision single-pole method takes a `Span<double>`. The other three take arrays.
+The [README](../README.md#cartpolephysics) shows how to migrate from the old precision-specific namespaces. `State` is a mutable `T[]`. Both [equations classes](physics.md#equations-of-motion) read a `ReadOnlySpan<T>` in `CalcAccelerations`, so callers can pass an array or a span without copying.
 
 ## State
 
-The [one-pole array](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysics.cs) has four entries. The two-pole array appends a second angle and angular velocity in both [double precision](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysics.cs) and [single precision](../src/CartPolePhysics/DoublePole/SinglePrecision/CartDoublePolePhysics.cs). Each pole pivots directly on the cart. Both angles are measured from upright.
+The [one-pole array](../src/CartPolePhysics/SinglePole/CartSinglePolePhysics.cs) has four entries. The [two-pole array](../src/CartPolePhysics/DoublePole/CartDoublePolePhysics.cs) appends a second angle and angular velocity. Each pole pivots directly on the cart. Both angles are measured from upright.
 
 | Index | Quantity | Unit and positive direction |
 | --- | --- | --- |

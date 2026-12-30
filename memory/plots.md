@@ -38,13 +38,13 @@ In the [Windows Release checks](summary.md#current-position), all six CSVs match
 
 ### Console sampling options
 
-At `d1492e3` only the one-pole double-precision recorder is reachable from [Main](../src/CartPoleConsole/Program.cs). It fills position and velocity arrays that the CSV writer never reads. The other three recorders and the extra `InitSim_*` and `Save` methods have no path from the command line. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) calls the physics classes directly, including for the float comparison.
+The four console recorders still select their precision explicitly. Only the one-pole double-precision recorder is reachable from [Main](../src/CartPoleConsole/Program.cs). It fills position and velocity arrays that the CSV writer never reads. The other three recorders and the extra `InitSim_*` and `Save` methods have no path from the command line. [PaperAnalysis](../src/CartPoleConsole/PaperAnalysis.cs) calls the physics classes directly, including for the float comparison.
 
 A disposable Windows Release trial used one method choice for both the filename and the integrator. It wrote each row directly, using `step * physics.Tau` as in the [graph sampler](../src/CartPoleWinForms/GraphSimulation.cs), preserving the release and the formats above. All six names and file contents matched the console output byte for byte and the tracked CSVs after line-ending normalisation. This covers the six runs above. Whether to keep the unused recorders as examples is open.
 
 ## WinForms graph
 
-[Form1.Init](../src/CartPoleWinForms/Form1.cs) plots the samples from [GraphSimulation.Run](../src/CartPoleWinForms/GraphSimulation.cs) with ZedGraph. This local demonstration uses [two-pole Heun](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK2.cs) in double precision with default parameters, zero force, a 0.01 s step and initial state `[0, 0, π/2, 0, π, 0]`. The model follows [§5, equations (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records). The paper figures use a separate simulation.
+[Form1.Init](../src/CartPoleWinForms/Form1.cs) plots the samples from [GraphSimulation.Run](../src/CartPoleWinForms/GraphSimulation.cs) with ZedGraph. This local demonstration uses [two-pole Heun](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK2.cs) in double precision with default parameters, zero force, a 0.01 s step and initial state `[0, 0, π/2, 0, π, 0]`. The model follows [§5, equations (50)–(51) of the 7 December 2026 paper](map.md#paper-and-review-records). The paper figures use a separate simulation.
 
 **Sample times.** Each curve has 1,501 points. Sample zero preserves the release. Sample `i` copies the state after `i` updates at `i × Tau` seconds, so the last point is at 15 s. The old loop overwrote the release and labelled each updated state one step early.
 

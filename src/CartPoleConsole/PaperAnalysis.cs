@@ -1,6 +1,5 @@
 using System;
-using DoublePrecision = CartPolePhysics.SinglePole.DoublePrecision;
-using SinglePrecision = CartPolePhysics.SinglePole.SinglePrecision;
+using CartPolePhysics.SinglePole;
 
 namespace CartPoleConsole;
 
@@ -30,7 +29,7 @@ internal static class PaperAnalysis
 
     public static void RunTable5()
     {
-        var equations = new DoublePrecision.CartSinglePoleEquations(
+        var equations = new CartSinglePoleEquations<double>(
             g: 9.8, m: 0.1, m_c: 1.0, r: 0.5, b_p: 0.001, b_c: 0.1);
         var reference = CreateDoubleSimulation(IntegrationMethod.RK4, Table5ReferenceSteps, equations);
         double[] referenceAngles = new double[Table5ReferenceSteps + 1];
@@ -58,7 +57,7 @@ internal static class PaperAnalysis
     }
 
     private static double MeasurePeakAngleError(
-        IntegrationMethod method, int steps, DoublePrecision.CartSinglePoleEquations equations, double[] referenceAngles)
+        IntegrationMethod method, int steps, CartSinglePoleEquations<double> equations, double[] referenceAngles)
     {
         var candidate = CreateDoubleSimulation(method, steps, equations);
         int referenceSteps = referenceAngles.Length - 1;
@@ -122,15 +121,15 @@ internal static class PaperAnalysis
 
     private static double SimulateDouble(IntegrationMethod method, int steps)
     {
-        var physics = CreateDoubleSimulation(method, steps, new DoublePrecision.CartSinglePoleEquations());
+        var physics = CreateDoubleSimulation(method, steps, new CartSinglePoleEquations<double>());
         for(int i=0; i < steps; i++)
             physics.Update(0.0);
 
         return physics.State[2];
     }
 
-    private static DoublePrecision.CartSinglePolePhysics CreateDoubleSimulation(
-        IntegrationMethod method, int steps, DoublePrecision.CartSinglePoleEquations equations)
+    private static CartSinglePolePhysics<double> CreateDoubleSimulation(
+        IntegrationMethod method, int steps, CartSinglePoleEquations<double> equations)
     {
         double[] state = new double[4];
         state[2] = Math.PI / 2.0;
@@ -138,9 +137,9 @@ internal static class PaperAnalysis
 
         return method switch
         {
-            IntegrationMethod.Euler => new DoublePrecision.CartSinglePolePhysics(tau, state, equations),
-            IntegrationMethod.RK2 => new DoublePrecision.CartSinglePolePhysicsRK2(tau, state, equations),
-            IntegrationMethod.RK4 => new DoublePrecision.CartSinglePolePhysicsRK4(tau, state, equations),
+            IntegrationMethod.Euler => new CartSinglePolePhysics<double>(tau, state, equations),
+            IntegrationMethod.RK2 => new CartSinglePolePhysicsRK2<double>(tau, state, equations),
+            IntegrationMethod.RK4 => new CartSinglePolePhysicsRK4<double>(tau, state, equations),
             _ => throw new ArgumentOutOfRangeException(nameof(method))
         };
     }
@@ -153,13 +152,13 @@ internal static class PaperAnalysis
         double tau = Duration / steps;
         float tauSingle = (float)tau;
 
-        var doublePhysics = CreateDoubleSimulation(method, steps, new DoublePrecision.CartSinglePoleEquations());
+        var doublePhysics = CreateDoubleSimulation(method, steps, new CartSinglePoleEquations<double>());
 
-        SinglePrecision.CartSinglePolePhysics singlePhysics = method switch
+        CartSinglePolePhysics<float> singlePhysics = method switch
         {
-            IntegrationMethod.Euler => new SinglePrecision.CartSinglePolePhysics(tauSingle, singleState),
-            IntegrationMethod.RK2 => new SinglePrecision.CartSinglePolePhysicsRK2(tauSingle, singleState),
-            IntegrationMethod.RK4 => new SinglePrecision.CartSinglePolePhysicsRK4(tauSingle, singleState),
+            IntegrationMethod.Euler => new CartSinglePolePhysics<float>(tauSingle, singleState),
+            IntegrationMethod.RK2 => new CartSinglePolePhysicsRK2<float>(tauSingle, singleState),
+            IntegrationMethod.RK4 => new CartSinglePolePhysicsRK4<float>(tauSingle, singleState),
             _ => throw new ArgumentOutOfRangeException(nameof(method))
         };
 

@@ -1,6 +1,5 @@
+using CartPolePhysics.DoublePole;
 using Xunit;
-using DoubleEquations = CartPolePhysics.DoublePole.DoublePrecision.CartDoublePoleEquations;
-using SingleEquations = CartPolePhysics.DoublePole.SinglePrecision.CartDoublePoleEquations;
 
 namespace CartPolePhysics.Tests;
 
@@ -27,7 +26,7 @@ public class DoublePoleDampingTests
     public void DoublePrecisionUsesEachPolesPivotDamping(bool swap)
     {
         var (first, second) = GetPoles(swap);
-        var equations = new DoubleEquations(
+        var equations = new CartDoublePoleEquations<double>(
             g: 9.8, m: first.Mass, m2: second.Mass, m_c: 1.0,
             r: first.Radius, r2: second.Radius, b_p1: first.Damping, b_p2: second.Damping, b_c: 0.1);
         double[] state = [0, 0, 0, first.AngularVelocity, 0, second.AngularVelocity];
@@ -45,7 +44,7 @@ public class DoublePoleDampingTests
     public void SinglePrecisionUsesEachPolesPivotDamping(bool swap)
     {
         var (first, second) = GetPoles(swap);
-        var equations = new SingleEquations(
+        var equations = new CartDoublePoleEquations<float>(
             g: 9.8f, m: (float)first.Mass, m2: (float)second.Mass, m_c: 1f,
             r: (float)first.Radius, r2: (float)second.Radius,
             b_p1: (float)first.Damping, b_p2: (float)second.Damping, b_c: 0.1f);

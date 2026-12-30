@@ -1,4 +1,4 @@
-﻿using CartPolePhysics.DoublePole.SinglePrecision;
+﻿using CartPolePhysics.DoublePole;
 
 namespace CartPoleConsole.DoublePole.SinglePrecision
 {
@@ -6,7 +6,7 @@ namespace CartPoleConsole.DoublePole.SinglePrecision
     {
         readonly float _tau;
         readonly int _timesteps;
-        readonly CartDoublePolePhysics _cartPolePhysics;
+        readonly CartDoublePolePhysics<float> _cartPolePhysics;
         readonly float[] _t_series;
         readonly float[] _x_series;
         readonly float[] _xv_series;
@@ -16,7 +16,7 @@ namespace CartPoleConsole.DoublePole.SinglePrecision
         public CartDoublePoleSimulator(
           
             float durationSecs,
-            CartDoublePolePhysics cartPolePhysics)
+            CartDoublePolePhysics<float> cartPolePhysics)
         {
             _tau = cartPolePhysics.Tau;
             _timesteps = (int)System.MathF.Round(durationSecs / _tau) + 1;

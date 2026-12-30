@@ -4,10 +4,10 @@
 
 [Paper §5](map.md#paper-and-review-records) assumes a cart moving horizontally at fixed height. Each slender uniform rod hinges directly on the cart at one end. The hinges can have different fixed offsets but share the cart’s acceleration. The library implements the one- and two-pole cases of the paper’s general model.
 
-| Paper | Double precision | Single precision |
+| Paper | Equations | State read by `CalcAccelerations` |
 | --- | --- | --- |
-| (48)–(49) | [CartSinglePoleEquations](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePoleEquations.cs) takes `Span<double>` | [CartSinglePoleEquations](../src/CartPolePhysics/SinglePole/SinglePrecision/CartSinglePoleEquations.cs) takes `float[]` |
-| (50)–(51) | [CartDoublePoleEquations](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePoleEquations.cs) takes `double[]` | [CartDoublePoleEquations](../src/CartPolePhysics/DoublePole/SinglePrecision/CartDoublePoleEquations.cs) takes `float[]` |
+| (48)–(49) | [`CartSinglePoleEquations<T>`](../src/CartPolePhysics/SinglePole/CartSinglePoleEquations.cs) | Four values from a `ReadOnlySpan<T>` |
+| (50)–(51) | [`CartDoublePoleEquations<T>`](../src/CartPolePhysics/DoublePole/CartDoublePoleEquations.cs) | Six values from a `ReadOnlySpan<T>` |
 
 Each `CalcAccelerations` reads one [state](terminology.md#state) and force. It computes the cart acceleration first, then uses it for each angular acceleration before any state changes. Cart position is integrated even though its absolute value drops out of the accelerations.
 
@@ -25,23 +25,37 @@ As in §5.1, cart mass includes any wheels and the equations neglect their rotat
 
 For a single pole the derivative is `[xv, xa, thetav, thetaa]`. Append the second angular velocity and acceleration for two poles. Each `Update(f)` advances the live array by one fixed `Tau` with the same force at every stage. In §6.3 a controller updating every 20 ms can take two 10 ms steps per command. Keep the command times fixed when refining the step. Replay the same commands to compare identical inputs.
 
-| Method | Calculation from the saved state | Double-precision examples |
+| Method | Calculation from the saved state | Implementation for both precisions |
 | --- | --- | --- |
-| Forward Euler (RK1) | Use the current velocities for positions and current accelerations for velocities. | [One pole](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysics.cs), [two poles](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysics.cs) |
-| Heun (RK2) | Take a full Euler trial, then advance using the mean of the initial and trial derivatives. | [One pole](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysicsRK2.cs), [two poles](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK2.cs) |
-| Classical RK4 | Evaluate at the start, two half-step trials and a full-step trial. Weight the derivatives 1, 2, 2, 1 and divide by 6. | [One pole](../src/CartPolePhysics/SinglePole/DoublePrecision/CartSinglePolePhysicsRK4.cs), [two poles](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK4.cs) |
+| Forward Euler (RK1) | Use the current velocities for positions and current accelerations for velocities. | [One pole](../src/CartPolePhysics/SinglePole/CartSinglePolePhysics.cs), [two poles](../src/CartPolePhysics/DoublePole/CartDoublePolePhysics.cs) |
+| Heun (RK2) | Take a full Euler trial, then advance using the mean of the initial and trial derivatives. | [One pole](../src/CartPolePhysics/SinglePole/CartSinglePolePhysicsRK2.cs), [two poles](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK2.cs) |
+| Classical RK4 | Evaluate at the start, two half-step trials and a full-step trial. Weight the derivatives 1, 2, 2, 1 and divide by 6. | [One pole](../src/CartPolePhysics/SinglePole/CartSinglePolePhysicsRK4.cs), [two poles](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) |
 
-The RK subclasses override the Euler base class and reuse stage arrays. [ElementwiseMath.MultiplyAdd](../src/CartPolePhysics/ElementwiseMath.cs) constructs trial states with fused multiply-add and checks for equal span lengths.
+The RK subclasses override the Euler base class’s `Update` and reuse stage arrays. [ElementwiseMath.MultiplyAdd](../src/CartPolePhysics/ElementwiseMath.cs) checks for equal span lengths before forming a trial state.
 
 **Default timestep.** Both models default to 10 ms, using `0.01` seconds in double precision and `0.01f` in single precision. In `43f71f8` and earlier, the double-precision two-pole model rounded the default to `float` before widening it to `double`. To reproduce runs that used that default, pass `(double)0.01f`. The [WinForms sampler](../src/CartPoleWinForms/GraphSimulation.cs) already passes `0.01` explicitly.
 
 ### Sharing the derivative calculation
 
-At `d1492e3`, the eight Heun and RK4 classes assemble the derivative in 24 places. A disposable trial put an internal `CalcDerivative(state, f, derivative)` on each of the four equations classes. It called `CalcAccelerations` and filled a supplied stage array. This kept the stage order visible in `Update` and the [paper equations](#equations-of-motion) intact. The trial also combined the two `MultiplyAdd` overloads using `T.FusedMultiplyAdd` with `IFloatingPointIeee754<T>`. Public signatures and state ownership stayed the same.
+The Heun and RK4 implementations call the equations class’s internal `CalcDerivative` once per stage. It evaluates [the accelerations](#equations-of-motion) and fills a supplied derivative array in state order. This keeps one mapping per model. Euler uses the accelerations directly so it needs no stage array. The [trial-state helper](../src/CartPolePhysics/ElementwiseMath.cs) is a generic method on the non-generic `ElementwiseMath` class. It uses `T.FusedMultiplyAdd` just as Euler does.
 
-The trial passed the 13 Windows Release tests and reproduced both [analyses](experiments.md) and all six [CSVs](plots.md#reproduce-the-figures) exactly. For a separate local comparison of all 12 variants, use the [Table 4 parameters](experiments.md#common-inputs) and add a second pole of mass 0.2 kg, `r2 = 0.25` m and damping 0.004 N m s/rad where applicable. Start at `[0.125, 0.25, 0.75, 0.5]`, appending `[−0.25, −0.5]` for two poles in [state order and units](terminology.md#state). Alternate +1 and −0.75 N every 20 steps. At release and after each of 2,000 steps of 0.001 s, every state value matched the original bit for bit within each precision.
+For a local comparison with `57be734` across all 12 variants of [equations (48)–(51) and the §6.3 methods](map.md#paper-and-review-records), use the [Table 4 parameters](experiments.md#common-inputs) and add a second pole of mass 0.2 kg, `r2 = 0.25` m and damping 0.004 N m s/rad where applicable. Start at `[0.125, 0.25, 0.75, 0.5]`, appending `[−0.25, −0.5]` for two poles in [state order and units](terminology.md#state). Alternate +1 and −0.75 N every 20 steps. At release and after each of 2,000 steps of 0.001 s, every state value matched the original bit for bit within each precision. Each integrator kept the caller’s array.
 
-The reason to share this code is to keep the mapping from state to derivative in one place per model and precision. Local timings varied with warm-up and .NET tiered compilation. Neither implementation allocated managed memory on the measuring thread during the warmed Heun and RK4 loops (default parameters, horizontal first pole, second pole down if present, release from rest, zero force, 15,000 steps of 0.001 s per run). No consistent speed advantage was established.
+**Allocation check.** On Windows x64 with .NET 10.0.16 in Release, `GC.GetAllocatedBytesForCurrentThread()` showed no managed allocation during any of the 12 update loops. Use default parameters, the first pole horizontal to the right, the second down if present, release from rest, zero force and 15,000 steps of 0.001 s. Warm up each instance with one run, reset the array and measure the next run. The timing trials at `d1492e3` varied with warm-up and .NET tiered compilation. They established no consistent speed advantage for sharing the derivative calculation.
+
+### Generic maths for float and double
+
+The [eight public types](../README.md#cartpolephysics) use `where T : IFloatingPointIeee754<T>`. The model determines the state layout and the equations. Keeping one class per model for each method makes the stage order explicit. The precision is a type argument, so both precisions use the same `T.SinCos` and [`T.FusedMultiplyAdd`](https://learn.microsoft.com/en-us/dotnet/api/system.numerics.ifloatingpointieee754-1.fusedmultiplyadd?view=net-10.0) calls. Console recorders, paper analyses, graphs and test classes still choose concrete types.
+
+**Sine and cosine.** Both [equations classes](#equations-of-motion) call `T.SinCos` once per pole angle in radians. This keeps each pair together without changing the order of the arithmetic that follows. Earlier local timings showed no consistent speed advantage. On Windows x64 with .NET 10.0.16 in Release, all 12 [state traces](#sharing-the-derivative-calculation) matched those from `0c0fa46` bit for bit. That version used separate `T.Sin` and `T.Cos` calls. Both [console reports](experiments.md) and all six [CSV files](plots.md#reproduce-the-figures) were unchanged.
+
+**Conversion convention.** Use local declarations such as `T three = T.CreateChecked(3);`, `T four = T.CreateChecked(4);` and `T threeQuarters = three / four;`. Keep the standard [generic maths](https://learn.microsoft.com/en-us/dotnet/standard/generics/math) spelling and avoid a custom `Num` helper.
+
+**Cost of local constants.** On Windows x64 with .NET 10.0.16 in Release, `DOTNET_JitDisasm=CalcAccelerations` and `DOTNET_TieredCompilation=0` showed 3, 4 and 0.75 directly in the optimised code for both pole counts and precisions. There were no calls to `CreateChecked` in these four methods. An earlier trial with tiering enabled did see calls in the initial Tier 0 code. The warmed Tier 1 single-pole code used the same constants as a version with `static readonly T` fields. Register choices and instruction order differed. Three timing runs showed no consistent advantage for fields. A separate trial at `57be734` found that `MultiplyAdd<T>` compiled to the same instructions as the two original overloads with tiering off.
+
+Precomputing `three / (four * r)` in the constructor removed one division per call in a single-pole prototype because `r` is fixed per instance. The prototype with static fields and the precomputed coefficient passed all 13 original tests and reproduced the [state comparison above](#sharing-the-derivative-calculation), both analyses and all six CSVs exactly. With the [§6.3 damping inputs](#worked-checks) and `r` varied across 0.5, 0.25, 0.3 and 0.05 m, both instantaneous accelerations matched the original bit for bit in each precision. The library keeps the coefficient visible in the equations.
+
+The argument is evaluated before conversion. `T.CreateChecked(3 / 4)` converts integer zero. Likewise `T.CreateChecked(0.01f)` carries float rounding into the [double timestep](#one-update).
 
 ### Worked checks
 
@@ -55,7 +69,9 @@ With the [Table 4 parameters](experiments.md#common-inputs), these local double-
 
 The [timestep tests](../src/CartPolePhysics.Tests/DoublePoleTimestepTests.cs) check both constructors that omit `tau` for double-precision two-pole Euler, Heun and RK4. Each must return the exact `double` value of `0.01` for `Tau`. From upright rest with +1 N, all six state entries after one step must match the same method with an explicit 0.01 s step.
 
-The four [damping cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) cover instantaneous two-pole accelerations only. Separate [graph tests](plots.md#winforms-graph) check the sampling times, plotted variables and scales. The [worked checks](#worked-checks) and [console experiments](experiments.md) run outside xUnit.
+The [single-pole damping tests](../src/CartPolePhysics.Tests/SinglePoleDampingTests.cs) use the [§6.3 example above](#worked-checks) with the default parameters and a read-only span. The paper gives six decimal places. The absolute tolerances for both accelerations are 5 × 10⁻⁷ in double precision and 10⁻⁶ in single precision. The [two-pole damping cases](../src/CartPolePhysics.Tests/DoublePoleDampingTests.cs) below test unequal hinge coefficients.
+
+The [integrator tests](#independent-checks-for-the-integrators) check constant acceleration, horizontal centre of mass and [energy conservation](experiments.md#energy-conservation-without-damping). Separate [graph tests](plots.md#winforms-graph) check sampling times, plotted variables and scales. The other worked examples and [console experiments](experiments.md) run outside xUnit.
 
 The [12 July damping decision](https://github.com/colgreen/sharpneat-web/blob/c4050ce483a798b2437fd1e40a8d720232d484ae/memory/decisions.md?plain=1#L18) allows different hinge constructions. Commit `a761c4c` introduced separate coefficients. Equal defaults would conceal a mix-up, so the tests added in `1fb8a18` use unequal coefficients and swap the complete pole inputs in both precisions.
 
@@ -67,9 +83,9 @@ Its damping moment of 0.004 N m contributes `(3/4) × 0.004 / 0.25 = 0.012` N to
 
 ### Independent checks for the integrators
 
-In a disposable copy of `d1492e3`, all 13 tests still passed after replacing the last `_k4[i]` with `_k3[i]` in the [two-pole double-precision RK4 sum](../src/CartPolePhysics/DoublePole/DoublePrecision/CartDoublePolePhysicsRK4.cs). The timestep test compares three instances of the same method, so the mistake affected all three equally. The actual source uses the correct fourth stage.
+In a disposable copy of `d1492e3`, all 13 tests still passed after replacing the last `_k4[i]` with `_k3[i]` in the two-pole double-precision RK4 sum. The timestep test compares three instances of the same method, so the mistake affected all three equally. The [generic implementation](../src/CartPolePhysics/DoublePole/CartDoublePolePhysicsRK4.cs) uses the correct fourth stage.
 
-These two local Windows Release trials use [the 7 December 2026 paper, (48)–(51) and §6.3](map.md#paper-and-review-records). Both are outside the committed suite. Use a 1 kg cart, a 0.5 kg pole with `r = 0.5` m and optionally a second of 0.25 kg with `r2 = 0.25` m. Set all damping to zero and `g = 2` m/s².
+The [integrator tests](../src/CartPolePhysics.Tests/IntegratorTests.cs) exercise both pole counts, both precisions and all three methods. They use two local scenarios based on [the 7 December 2026 paper, (48)–(51) and §§6.2–6.3](map.md#paper-and-review-records). Use a 1 kg cart, a 0.5 kg pole with `r = 0.5` m and optionally a second of 0.25 kg with `r2 = 0.25` m. Set all damping to zero and `g = 2` m/s². Against the unmodified library at `57be734` the original 24 constant-acceleration and centre-of-mass cases passed. Repeating the deliberate RK4 mistake in a disposable copy failed just the two affected cases.
 
 **Constant acceleration.** The poles can keep a fixed tilt when `g sin(θ) = a cos(θ)`. Set `a = g` and each pole to π/4 rad with zero angular velocity. Start the cart at 0 m moving right at 0.5 m/s. Apply total mass times `a`, hence +3 N or +3.5 N respectively.
 
@@ -77,4 +93,6 @@ After one 0.25 s [update](#one-update), expect 1 m/s, unchanged angles and zero 
 
 **Free motion.** To distinguish Heun from RK4, release from rest at `x = 0`, first angle π/4 rad and second angle −π/2 rad if present. Apply zero force. With no external horizontal force, the horizontal centre of mass `X = x + Σ(mᵢ rᵢ sin θᵢ) / m_tot` stays fixed in the continuous model. Evaluate `X` in double precision for both types of state. For steps of 0.125 s and 0.0625 s, take the largest absolute displacement from release in metres at the same four times (0.25, 0.5, 0.75 and 1 s).
 
-Across both pole counts and precisions the coarse error divided by the fine error was 1.52–1.63 for Euler, 3.83–3.99 for Heun and 15.53–18.75 for RK4. The altered RK4 gave 1.87. These are local ratios rounded to two decimals, specific to the chosen steps and inputs. They illustrate the distinction between methods without setting a general acceptance threshold.
+Across both pole counts and precisions the coarse error divided by the fine error was 1.52–1.63 for Euler, 3.83–3.99 for Heun and 15.53–18.75 for RK4. The altered RK4 gave 1.87. These are local ratios rounded to two decimals. The test allows ratios of 1.2–2.5, 3–6 and 8–32 respectively and limits fine-step drift to 0.025, 0.002 and 0.000001 m. These bounds are specific to the chosen steps and inputs.
+
+The [12 energy cases](experiments.md#energy-conservation-without-damping) use the same free motion and sample times. They check total mechanical energy in joules, which also tests the rods’ rotational inertia.

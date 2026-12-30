@@ -1,7 +1,7 @@
 using System;
 using System.Drawing;
 using System.Linq;
-using CartPolePhysics.DoublePole.DoublePrecision;
+using CartPolePhysics.DoublePole;
 using Xunit;
 using ZedGraph;
 
@@ -33,7 +33,7 @@ public class GraphScaleTests
         var graph = Assert.Single(form.Controls.OfType<ZedGraphControl>());
         var curves = graph.MasterPane.PaneList.SelectMany(pane => pane.CurveList)
             .ToDictionary(curve => curve.Label.Text);
-        var physics = new CartDoublePolePhysicsRK2(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
+        var physics = new CartDoublePolePhysicsRK2<double>(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
         for(int i=0; i <= 1500; i++)
         {
             if(i > 0)

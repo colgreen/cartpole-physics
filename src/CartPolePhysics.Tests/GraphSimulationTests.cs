@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using CartPolePhysics.DoublePole.DoublePrecision;
+using CartPolePhysics.DoublePole;
 using CartPoleWinForms;
 using Xunit;
 
@@ -20,7 +20,7 @@ public class GraphSimulationTests
         Assert.Equal(Math.PI / 2 + 0.000735, samples[1].Theta1, 1e-12);
         Assert.Equal(15.0, samples[^1].Time);
 
-        var physics = new CartDoublePolePhysicsRK2(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
+        var physics = new CartDoublePolePhysicsRK2<double>(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
         for(int step=1; step <= 1500; step++)
         {
             physics.Update(0.0);

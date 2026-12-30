@@ -12,18 +12,25 @@ This C# library simulates a cart with one or two independently hinged poles. It 
 
 ### CartPolePhysics
 
-Under [CartPolePhysics](src/CartPolePhysics/), the first folder selects the number of poles and the second selects the arithmetic precision. The namespace follows the same pattern. For example, `CartPolePhysics.DoublePole.SinglePrecision` uses `float` for a two-pole model.
+Choose the number of poles with the namespace and the precision with the type argument. For example, this advances one pole in double precision from horizontal rest.
 
-| Source folder | `State` array | `state` parameter of `CalcAccelerations` |
-| --- | --- | --- |
-| [`SinglePole/DoublePrecision`](src/CartPolePhysics/SinglePole/DoublePrecision/) | `double[]` (4 entries) | `Span<double>` |
-| [`SinglePole/SinglePrecision`](src/CartPolePhysics/SinglePole/SinglePrecision/) | `float[]` (4 entries) | `float[]` |
-| [`DoublePole/DoublePrecision`](src/CartPolePhysics/DoublePole/DoublePrecision/) | `double[]` (6 entries) | `double[]` |
-| [`DoublePole/SinglePrecision`](src/CartPolePhysics/DoublePole/SinglePrecision/) | `float[]` (6 entries) | `float[]` |
+```csharp
+using System;
+using CartPolePhysics.SinglePole;
 
-`CartSinglePoleEquations` and `CartDoublePoleEquations` calculate the cart's horizontal acceleration and each pole's angular acceleration from the [current state](memory/terminology.md#state) and the horizontal force on the cart.
+double[] state = [0, 0, Math.PI / 2, 0];
+var physics = new CartSinglePolePhysicsRK4<double>(0.001, state);
+physics.Update(0); // Advance by 1 ms with zero applied force.
+```
 
-`CartSinglePolePhysics` and `CartDoublePolePhysics` use forward Euler. The `RK2` subclasses use Heun's method and the `RK4` subclasses use classical fourth-order Runge-Kutta. All three [integration methods](memory/physics.md#one-update) advance the state array in place by `Tau` seconds per call to `Update(f)`. The force `f` (in newtons, positive to the right) stays constant throughout the step.
+| Namespace | Equations | Forward Euler | State |
+| --- | --- | --- | --- |
+| [`CartPolePhysics.SinglePole`](src/CartPolePhysics/SinglePole/) | `CartSinglePoleEquations<T>` | `CartSinglePolePhysics<T>` | `T[4]` |
+| [`CartPolePhysics.DoublePole`](src/CartPolePhysics/DoublePole/) | `CartDoublePoleEquations<T>` | `CartDoublePolePhysics<T>` | `T[6]` |
+
+The `RK2` subclasses use Heun's method and the `RK4` subclasses use classical fourth-order Runge-Kutta. All three [integration methods](memory/physics.md#one-update) advance the caller's [state array](memory/terminology.md#state) in place by `Tau` seconds per call to `Update(f)`. The force `f` (in newtons, positive to the right) stays constant throughout the step. To calculate just the accelerations, pass the state to the equations class's `CalcAccelerations` method, which reads a `ReadOnlySpan<T>`.
+
+**Migrating existing code.** Remove the `.DoublePrecision` or `.SinglePrecision` suffix from the physics namespace and add `<double>` or `<float>` respectively to the class name. The library uses `where T : IFloatingPointIeee754<T>` and tests both precisions. Arrays and writable spans can be passed directly to `CalcAccelerations`.
 
 ### CartPoleConsole
 

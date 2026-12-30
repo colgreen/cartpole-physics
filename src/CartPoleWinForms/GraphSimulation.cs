@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using CartPolePhysics.DoublePole.DoublePrecision;
+using CartPolePhysics.DoublePole;
 
 namespace CartPoleWinForms;
 
@@ -12,7 +12,7 @@ internal static class GraphSimulation
 
     public static IEnumerable<GraphSample> Run()
     {
-        var physics = new CartDoublePolePhysicsRK2(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
+        var physics = new CartDoublePolePhysicsRK2<double>(0.01, [0, 0, Math.PI / 2, 0, Math.PI, 0]);
         int steps = (int)Math.Round(DurationSecs / physics.Tau);
 
         // Sample zero is the release. Sample i follows exactly i updates.

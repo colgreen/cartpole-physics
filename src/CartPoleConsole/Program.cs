@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Globalization;
 using System.IO;
+using CartPolePhysics.DoublePole;
+using CartPolePhysics.SinglePole;
 
 namespace CartPoleConsole
 {
@@ -44,9 +46,9 @@ namespace CartPoleConsole
             double[] state = new double[4];
             state[2] = Math.PI / 2.0; // theta = 90 degrees.
 
-            CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysics physics = useRk4
-                ? new CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysicsRK4(tau, state)
-                : new CartPolePhysics.SinglePole.DoublePrecision.CartSinglePolePhysics(tau, state);
+            CartSinglePolePhysics<double> physics = useRk4
+                ? new CartSinglePolePhysicsRK4<double>(tau, state)
+                : new CartSinglePolePhysics<double>(tau, state);
 
             var sim = new SinglePole.DoublePrecision.CartSinglePoleSimulator(
                 15.0,
@@ -88,7 +90,7 @@ namespace CartPoleConsole
 
             var sim = new SinglePole.SinglePrecision.CartSinglePoleSimulator(
                 15f,
-                new CartPolePhysics.SinglePole.SinglePrecision.CartSinglePolePhysicsRK4(1.0f / 6.0f, state));
+                new CartSinglePolePhysicsRK4<float>(1.0f / 6.0f, state));
 
             return sim;
         }
@@ -122,7 +124,7 @@ namespace CartPoleConsole
 
             var sim = new DoublePole.DoublePrecision.CartDoublePoleSimulator(
                 15.0,
-                new CartPolePhysics.DoublePole.DoublePrecision.CartDoublePolePhysicsRK4(1f/16f, state));
+                new CartDoublePolePhysicsRK4<double>(1f/16f, state));
 
             return sim;
         }
