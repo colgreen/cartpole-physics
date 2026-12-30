@@ -23,7 +23,7 @@ if ($plots.Count -ne 2 -or $plots -cnotcontains 'eulers-method.png' -or $plots -
 
 In [Program.cs](../src/CartPoleConsole/Program.cs), `CsvMethod` selects the integrator and supplies the method name in the filename. The R scripts expect `RK1` for forward Euler and `RK4` for fourth-order Runge–Kutta.
 
-The [one-pole recorder](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) streams `time,theta` in seconds and radians. It uses invariant formatting with three decimal places for time and round-trip formatting for angle. Sample zero records the release. Sample `i` follows `i` zero-force updates at time `i × Tau`. All three step sizes divide 15 s evenly.
+The [one-pole recorder](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) streams `time,theta` in seconds and radians. For these six files, [Program](../src/CartPoleConsole/Program.cs) selects `useFigureTimeFormat: true` to keep three decimal places for time. Angles use round-trip formatting. Both columns use a decimal point. Sample zero records the release. Sample `i` follows `i` zero-force updates at time `i × Tau`. All three step sizes divide 15 s evenly.
 
 | Step | Samples per file, including both ends | Euler (RK1) | RK4 |
 | --- | ---: | --- | --- |
@@ -40,7 +40,9 @@ On 30 December 2026 the [Windows Release checks](summary.md#current-position) on
 
 ### Console sampling options
 
-The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders each support `float` and `double`. They yield one snapshot at a time, including cart position, cart velocity and the pole angles. `WriteCsv(TextWriter)` runs the model and writes each row directly. Two poles use `time,x,theta1,theta2` (s, m, rad, rad). The caller owns the writer.
+The [one-pole](../src/CartPoleConsole/SinglePole/CartSinglePoleSimulator.cs) and [two-pole](../src/CartPoleConsole/DoublePole/CartDoublePoleSimulator.cs) recorders each support `float` and `double`. They yield one snapshot at a time, including cart position, cart velocity and the pole angles. `WriteCsv(writer)` runs the model and writes each row directly. Two poles use `time,x,theta1,theta2` (s, m, rad, rad). The caller owns the writer.
+
+The default CSV format uses invariant, round-trip numbers for all columns, including [time](code-review.md#recorder-limits). Reading a timestamp in the same precision recovers `sample.Time`. Adjacent times can still coincide if the model’s precision cannot distinguish them, for example when a large `float` step index rounds to the same value as the previous one.
 
 The recorders [check the inputs](../src/CartPoleConsole/SimulationSampling.cs) at construction, before sampling or writing a header. The timestep must be finite and positive. The duration must be finite and nonnegative. The rounded step count must fit in an `int` and the final sample time must be finite. A zero duration gives just the release. These [limits](code-review.md#recorder-limits) apply only to recording.
 
@@ -54,7 +56,7 @@ Colin chose to keep the [three additional examples](../src/CartPoleConsole/Simul
 | Two poles, `double` | RK4, 1/16 s | π, π |
 | Two poles, `float` | Heun, 0.01 s | π/2, π |
 
-The first two retain the earlier setups. The two-pole `float` recorder had no example setup, so it uses the [WinForms release](#winforms-graph) and step in single precision. The [console tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) check filenames under a decimal-comma culture, compare every CSV row with a separate run of the named method and check that reading part of a sequence advances only that far.
+The first two retain the earlier setups. The two-pole `float` recorder had no example setup, so it uses the [WinForms release](#winforms-graph) and step in single precision. The [console tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) use a decimal-comma culture, check filenames, compare every CSV row with a separate run of the named method and read back submillisecond times. They also check that reading part of a sequence advances only that far.
 
 ## WinForms graph
 

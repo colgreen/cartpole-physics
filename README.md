@@ -68,7 +68,7 @@ foreach(var sample in SimulationExamples.DoublePoleSinglePrecision().Run())
     Console.WriteLine($"{sample.Time} s, {sample.CartVelocity} m/s");
 ```
 
-To [stream CSV](memory/plots.md#console-sampling-options) from a fresh run, call `SimulationExamples.DoublePoleSinglePrecision().WriteCsv(writer)` with a `TextWriter`. Each run advances the model from its current state.
+To [stream CSV](memory/plots.md#console-sampling-options) from a fresh run, call `SimulationExamples.DoublePoleSinglePrecision().WriteCsv(writer)` with a `TextWriter`. Each run advances the model from its current state. By default, timestamps retain enough digits to read back the original sample time in the same precision. The six paper CSVs keep three decimal places for time.
 
 The console recorders require a finite, positive timestep and a finite, nonnegative duration. A zero duration records just the release. The [sampling limits](memory/plots.md#console-sampling-options) apply only to the recorders.
 

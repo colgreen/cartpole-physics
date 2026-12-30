@@ -2,7 +2,7 @@
 
 The review covered all five [projects](../src/CartPolePhysics.sln) on 30 December 2026. The local checks used Windows x64, SDK 11.0.101 and .NET 10.0.16 unless stated otherwise. The original review at `8015682` recorded trials in disposable copies.
 
-The [two-pole output bug](#two-outputs-sharing-a-variable) and [unintended CSV writes](#console-arguments-and-output) are fixed. The [numerical checks](#verification) found no error in the built-in integrators. The remaining item concerns [CSV timestamps](#recorder-limits).
+All agreed review items are complete. The fixes cover [two-pole output arguments](#two-outputs-sharing-a-variable), [console commands and reporting](#console-arguments-and-output), [regression tests](#regression-tests), [parameter and sampling limits](#parameter-and-sampling-limits) and [project settings](#project-settings). The [numerical checks](#verification) found no error in the built-in integrators.
 
 ## Two outputs sharing a variable
 
@@ -77,9 +77,7 @@ At `1dce765`, recording one second from upright rest in `double` with zero force
 
 For a local Release check of each `double` recorder, override `Update` to increment cart position by one from zero. With a 1 s step and `int.MaxValue` steps, check time in seconds and the update count exactly against a `long` index at every sample. At `7728aaa` both loops yielded an extra sample at −2,147,483,648 s. Both fixed loops stopped after 2,147,483,648 samples including release. This exercises sampling without integrating the equations. Verify the DLLs as in [the earlier comparison](#verification).
 
-| Local check | Observation | Recommendation |
-| --- | --- | --- |
-| [Two-pole RK4 example](../src/CartPoleConsole/SimulationExamples.cs), first update | The in-memory time is 0.0625 s. The CSV writes 0.062 s. With a 0.00025 s step, distinct samples can share a timestamp. | Keep `F3` for the [paper files](plots.md#reproduce-the-figures) and allow round-trip time formatting for other steps. Update the [tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) that deliberately expect three decimal places. |
+**CSV timestamps.** At `28b6a23`, the [two-pole RK4 example](../src/CartPoleConsole/SimulationExamples.cs) wrote 0.062 s at the first update instead of the recorded 0.0625 s. Both recorders now use round-trip time formatting by default. The [CSV tests](../src/CartPolePhysics.Tests/ConsoleSimulationTests.cs) read the time back exactly at release and after each of four 0.00025 s steps in both precisions. Only the [six paper files](plots.md#reproduce-the-figures) retain three decimal places.
 
 ## Project settings
 

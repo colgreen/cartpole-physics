@@ -12,19 +12,25 @@ using Xunit;
 
 namespace CartPolePhysics.Tests;
 
-public class ConsoleSimulationTests
+public class ConsoleSimulationTests : IDisposable
 {
+    private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
+
+    public ConsoleSimulationTests()
+    {
+        var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        culture.NumberFormat.NumberDecimalSeparator = ",";
+        CultureInfo.CurrentCulture = culture;
+    }
+
+    public void Dispose() => CultureInfo.CurrentCulture = _originalCulture;
+
     [Fact]
     public void FigureFilesUseTheNamedMethodAndInvariantFormatAtEveryStep()
     {
         var directory = Directory.CreateTempSubdirectory();
-        var originalCulture = CultureInfo.CurrentCulture;
         try
         {
-            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
-            culture.NumberFormat.NumberDecimalSeparator = ",";
-            CultureInfo.CurrentCulture = culture;
-
             Program.GenerateFigureData(directory.FullName);
             var files = directory.GetFiles().ToDictionary(file => file.Name);
             Assert.Equal(6, files.Count);
@@ -38,12 +44,12 @@ public class ConsoleSimulationTests
             void CheckFile(string name, int steps, CartSinglePolePhysics<double> expected)
             {
                 using var reader = files[name].OpenText();
-                CheckSinglePoleCsv(reader, steps, expected);
+                CheckSinglePoleCsv(reader, steps, expected,
+                    i => (15.0 * i / steps).ToString("F3", CultureInfo.InvariantCulture));
             }
         }
         finally
         {
-            CultureInfo.CurrentCulture = originalCulture;
             directory.Delete(recursive: true);
         }
     }
@@ -54,19 +60,23 @@ public class ConsoleSimulationTests
         using var writer = new StringWriter();
         SimulationExamples.SinglePoleSinglePrecision().WriteCsv(writer);
         using var reader = new StringReader(writer.ToString());
-        CheckSinglePoleCsv(reader, 90, new CartSinglePolePhysicsRK4<float>(1f / 6f));
+        var expected = new CartSinglePolePhysicsRK4<float>(1f / 6f);
+        CheckSinglePoleCsv(reader, 90, expected,
+            i => (i * expected.Tau).ToString("R", CultureInfo.InvariantCulture));
     }
 
-    private static void CheckSinglePoleCsv<T>(TextReader reader, int steps, CartSinglePolePhysics<T> expected)
+    private static void CheckSinglePoleCsv<T>(
+        TextReader reader, int steps, CartSinglePolePhysics<T> expected, Func<int, string> timeAtStep)
         where T : IFloatingPointIeee754<T>
     {
         expected.PoleAngle = T.Pi / T.CreateChecked(2);
         Assert.Equal("time,theta", reader.ReadLine());
-        Assert.Equal(FormattableString.Invariant($"0.000,{expected.PoleAngle:R}"), reader.ReadLine());
-        for(int i=1; i <= steps; i++)
+        for(int i=0; i <= steps; i++)
         {
-            expected.Update(T.Zero);
-            Assert.Equal(FormattableString.Invariant($"{15.0 * i / steps:F3},{expected.PoleAngle:R}"),
+            if(i > 0)
+                expected.Update(T.Zero);
+
+            Assert.Equal(FormattableString.Invariant($"{timeAtStep(i)},{expected.PoleAngle:R}"),
                 reader.ReadLine());
         }
         Assert.Null(reader.ReadLine());
@@ -113,11 +123,43 @@ public class ConsoleSimulationTests
                 T.CreateChecked(i) * expected.Tau, expected.CartPosition, expected.CartVelocity,
                 expected.Pole1Angle, expected.Pole2Angle), samples.Current);
             Assert.Equal(FormattableString.Invariant(
-                $"{15.0 * i / steps:F3},{expected.CartPosition:R},{expected.Pole1Angle:R},{expected.Pole2Angle:R}"),
+                $"{samples.Current.Time:R},{expected.CartPosition:R},{expected.Pole1Angle:R},{expected.Pole2Angle:R}"),
                 reader.ReadLine());
         }
         Assert.False(samples.MoveNext());
         Assert.Null(reader.ReadLine());
+    }
+
+    [Fact]
+    public void SubMillisecondTimesRoundTripInBothRecorders()
+    {
+        CheckTimes<float>();
+        CheckTimes<double>();
+    }
+
+    private static void CheckTimes<T>() where T : IFloatingPointIeee754<T>
+    {
+        T tau = T.CreateChecked(0.00025);
+        T duration = T.CreateChecked(4) * tau;
+        using var writer = new StringWriter();
+        new CartSinglePoleSimulator<T>(duration, new CartSinglePolePhysics<T>(tau)).WriteCsv(writer);
+        new CartDoublePoleSimulator<T>(duration, new CartDoublePolePhysics<T>(tau)).WriteCsv(writer);
+
+        using var reader = new StringReader(writer.ToString());
+        CheckRows("time,theta", 2);
+        CheckRows("time,x,theta1,theta2", 4);
+        Assert.Null(reader.ReadLine());
+
+        void CheckRows(string header, int columns)
+        {
+            Assert.Equal(header, reader.ReadLine());
+            for(int i=0; i <= 4; i++)
+            {
+                string[] fields = Assert.IsType<string>(reader.ReadLine()).Split(',');
+                Assert.Equal(columns, fields.Length);
+                Assert.Equal(T.CreateChecked(i) * tau, T.Parse(fields[0], CultureInfo.InvariantCulture));
+            }
+        }
     }
 
     [Fact]

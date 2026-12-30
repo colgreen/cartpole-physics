@@ -133,9 +133,9 @@ public class SimulationSamplingTests
 
         using var reader = new StringReader(writer.ToString());
         Assert.Equal("time,theta", reader.ReadLine());
-        Assert.Equal("0.000,0", reader.ReadLine());
+        Assert.Equal("0,0", reader.ReadLine());
         Assert.Equal("time,x,theta1,theta2", reader.ReadLine());
-        Assert.Equal("0.000,0,0,0", reader.ReadLine());
+        Assert.Equal("0,0,0,0", reader.ReadLine());
         Assert.Null(reader.ReadLine());
         Assert.Equal(T.Zero, single.CartPosition);
         Assert.Equal(T.Zero, two.CartPosition);

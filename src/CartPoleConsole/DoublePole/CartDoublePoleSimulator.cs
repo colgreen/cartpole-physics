@@ -43,7 +43,7 @@ internal sealed class CartDoublePoleSimulator<T>(T durationSecs, CartDoublePoleP
         foreach(var sample in Run())
         {
             writer.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{sample.Time:F3},{sample.CartPosition:R},{sample.Pole1Angle:R},{sample.Pole2Angle:R}"));
+                $"{sample.Time:R},{sample.CartPosition:R},{sample.Pole1Angle:R},{sample.Pole2Angle:R}"));
         }
     }
 }

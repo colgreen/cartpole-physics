@@ -34,15 +34,17 @@ internal sealed class CartSinglePoleSimulator<T>(T durationSecs, CartSinglePoleP
 
     /// <summary>
     /// Runs the simulation and writes time (s) and pole angle (rad).
+    /// Only the paper figures use three decimal places for time.
     /// </summary>
-    public void WriteCsv(TextWriter writer)
+    public void WriteCsv(TextWriter writer, bool useFigureTimeFormat = false)
     {
         ArgumentNullException.ThrowIfNull(writer);
         writer.WriteLine("time,theta");
         foreach(var sample in Run())
         {
-            writer.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{sample.Time:F3},{sample.PoleAngle:R}"));
+            writer.WriteLine(useFigureTimeFormat
+                ? string.Create(CultureInfo.InvariantCulture, $"{sample.Time:F3},{sample.PoleAngle:R}")
+                : string.Create(CultureInfo.InvariantCulture, $"{sample.Time:R},{sample.PoleAngle:R}"));
         }
     }
 }

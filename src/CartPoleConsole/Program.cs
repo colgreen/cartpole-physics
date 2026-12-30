@@ -89,7 +89,7 @@ internal static class Program
         string filename = Path.Combine(outputDir, $"theta-{method}-tau{tauText}.csv");
         var simulator = new CartSinglePoleSimulator<double>(15.0, physics);
         using(var writer = new StreamWriter(filename))
-            simulator.WriteCsv(writer);
+            simulator.WriteCsv(writer, useFigureTimeFormat: true);
 
         Console.WriteLine($"Saved {filename}");
     }
