@@ -33,9 +33,13 @@ All five [solution](../src/CartPolePhysics.slnx) projects set `<Nullable>enable<
 
 ### NuGet package
 
-The [core library](../src/CartPolePhysics/CartPolePhysics.csproj) packs as `Redzen.CartPolePhysics`. Its [MIT notice](../src/CartPolePhysics/LICENSE.txt) is separate from [Lode Working’s licence](../lode-working.LICENSE). See the [release plan](plans/nuget-package.md) for publication status.
+[Redzen.CartPolePhysics 1.0.0](https://www.nuget.org/packages/Redzen.CartPolePhysics/1.0.0) was published on 30 December 2026 under `colgreen`. The package manifest and the annotated [`v1.0.0` tag](https://github.com/colgreen/cartpole-physics/tree/v1.0.0) identify [`a7f220a`](https://github.com/colgreen/cartpole-physics/commit/a7f220a59d6439d767d6517d79a5f3dde2031da3).
 
-Use **Colin Green** for package metadata, copyright notices and new documentation. Preserve the original bylines of published works.
+Colin chose the Redzen prefix to group independently versioned .NET libraries and deferred [reserving the prefix](https://learn.microsoft.com/en-us/nuget/nuget-org/id-prefix-reservation). CartPolePhysics has no dependency on [Redzen](https://www.nuget.org/packages/Redzen/1.0.0.1) or any other NuGet package.
+
+Only the [package ID](../src/CartPolePhysics/CartPolePhysics.csproj) uses the prefix. The assembly remains `CartPolePhysics.dll` and the [namespaces](terminology.md#pole-count-and-precision) stay unchanged. The library’s [MIT notice](../src/CartPolePhysics/LICENSE.txt) is separate from [Lode Working’s licence](../lode-working.LICENSE).
+
+Use **Colin Green** for package metadata, copyright notices and new documentation. Preserve the original bylines of published works. Document any changes to simulation results in future release notes.
 
 Pack from a clean commit into a fresh output directory. The release command embeds debugging symbols in the DLL, normalises local source paths for Source Link and runs SDK package validation.
 
@@ -49,6 +53,17 @@ dotnet pack src/CartPolePhysics -c Release -o artifacts/nuget -p:ContinuousInteg
 2. Restore the exact version from the local feed alone into an empty cache. Run the [packaged example](../src/CartPolePhysics/README.md#release-a-pole-from-rest) in a new .NET 10 console project.
 3. Copy both apps and test projects under `tmp/` without the library source. Replace the three direct library references with `<PackageReference Include="Redzen.CartPolePhysics" Version="[1.0.0]" />`. Check that all four outputs contain the packaged DLL byte for byte.
 4. Run [both test suites](#windows-builds-and-tests) and [both console reports](experiments.md) with project and package references. All 117 tests passed in each case. The reports matched line for line, including all three adjacent failures in [Table 5](experiments.md#table-5).
+
+**Public package checks, 31 December 2026.** The [install command and example](../README.md#cartpolephysics) worked in a new .NET 10 console project with empty package and HTTP caches and NuGet.org as the only source.
+
+`dotnet nuget verify --all` verified the repository signature. The SHA-256 recorded in the signature matched the checksum of the reviewed file. All eight original entries matched byte for byte. NuGet.org added `.signature.p7s`, which changes the archive checksum.
+
+| 1.0.0 archive | SHA-256 |
+| --- | --- |
+| Reviewed before upload | `be055a766c2bff03b925c9cf18e0d5afed43cbdaf688c1d844cbefdfbbf241fe` |
+| [Signed download](https://api.nuget.org/v3-flatcontainer/redzen.cartpolephysics/1.0.0/redzen.cartpolephysics.1.0.0.nupkg) | `1e233d843a05671c0be7e071906410ce362e000300d682b73ebf1c60ec25d866` |
+
+On the same Windows setup, the Release builds with the tagged source and with the public package each completed without warnings and passed all 117 tests. All four consumers in step 3 used the downloaded DLL. Both console reports matched the reviewed output line for line, including the three adjacent failures.
 
 ### Build diagnostics
 

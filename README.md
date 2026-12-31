@@ -6,7 +6,11 @@ This C# library simulates a cart with one or two independently hinged poles. It 
 
 ## CartPolePhysics
 
-The [core library](src/CartPolePhysics/) uses the [MIT licence](src/CartPolePhysics/LICENSE.txt). Reference [CartPolePhysics.csproj](src/CartPolePhysics/CartPolePhysics.csproj) from a .NET 10 console project.
+Install [Redzen.CartPolePhysics](https://www.nuget.org/packages/Redzen.CartPolePhysics/1.0.0) from your .NET 10 project directory.
+
+```sh
+dotnet add package Redzen.CartPolePhysics --version 1.0.0
+```
 
 This example releases a horizontal pole from rest and advances the simulation by 1 ms.
 
@@ -33,6 +37,8 @@ Console.WriteLine(physics.PoleAngle);
 Use `float` or `double` for `T`. For [Heun's method](memory/physics.md#one-update), replace `RK4` with `RK2`. Omit the suffix for forward Euler. For routine simulations, [use Heun or RK4](memory/summary.md#using-the-library) and check the result with a smaller timestep.
 
 The [state properties](memory/terminology.md#state) and `physics.State` share storage. Use `physics.State.ToArray()` for a snapshot.
+
+The [core library](src/CartPolePhysics/) uses the [MIT licence](src/CartPolePhysics/LICENSE.txt). To build from source, reference [CartPolePhysics.csproj](src/CartPolePhysics/CartPolePhysics.csproj) directly.
 
 ## CartPoleConsole
 
